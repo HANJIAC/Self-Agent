@@ -1,5 +1,6 @@
 __pycache__/
 .pytest_cache/
+.ruff_cache/
 *.py[cod]
 *$py.class
 *.so
@@ -23,3 +24,4 @@ Thumbs.db
 *.zip
 
 data/
+cyber-agent/config.yaml
