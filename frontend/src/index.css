@@ -1,0 +1,257 @@
+@import 'tailwindcss';
+@import './styles/shell.css';
+@import './styles/chat.css';
+@import './styles/panels.css';
+@import './styles/models.css';
+
+:root {
+  font-family: 'Segoe UI', 'Noto Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 100%;
+  font-weight: 400;
+  color: #1b1e21;
+  --muted: #566069;
+  --outline: #bfc5ca;
+  --line: #d1d5d9;
+  --blue: #008ad6;
+  --active: #d1eefe;
+  --paper: #eff0f1;
+  --hover: #dde3e8;
+  --chrome: linear-gradient(#f7f8f9, #eceef0);
+  --focus: #3daee9;
+  --radius: 4px;
+  color-scheme: light;
+}
+body {
+  overflow: hidden;
+  background: var(--paper);
+}
+body,
+#root,
+.app {
+  height: 100dvh;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #bfc7cd transparent;
+}
+button,
+.actions,
+.row,
+.busy {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+}
+button {
+  justify-content: center;
+  min-height: 1.95rem;
+  padding: 0.24rem 0.43rem;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background-color 0.1s;
+}
+button:not(:disabled):hover {
+  background-color: var(--hover);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+button.primary,
+button.standard {
+  padding: 0.28rem 0.85rem;
+  border: 1px solid #acb3b9;
+  background: linear-gradient(#fff, #f3f4f5);
+  box-shadow: 0 1px 1px #00000009;
+  white-space: nowrap;
+}
+button.standard:hover:not(:disabled) {
+  border-color: var(--focus);
+  background: #e4f5ff;
+}
+button.primary {
+  background: linear-gradient(#16a8fa, #008fe3);
+  border-color: #058fd8;
+  color: white;
+}
+button.primary:hover:not(:disabled) {
+  background: #007ac5;
+}
+button.primary:active:not(:disabled) {
+  background: #006fae;
+}
+button.danger,
+.removed,
+.error {
+  color: #b72525;
+}
+button.danger:hover:not(:disabled) {
+  background: #ffe4e4;
+  border-color: #eab7b7;
+}
+button.chosen,
+.list-item.chosen {
+  background: var(--active);
+  border-color: var(--focus);
+}
+button.link,
+.markdown a {
+  color: #006fae;
+}
+button.link:hover:not(:disabled) {
+  background: #e8f6fe;
+}
+.spacer {
+  flex: 1;
+}
+.divider {
+  display: block;
+  height: 1.25rem;
+  width: 1px;
+  background: var(--outline);
+  margin: 0 0.32rem;
+}
+svg {
+  flex-shrink: 0;
+  stroke-width: 1.8;
+}
+svg.lucide[width='24'] {
+  width: 1.24rem;
+  height: 1.24rem;
+}
+hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 0.42rem 0.4rem;
+}
+h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+strong,
+h1,
+b {
+  font-weight: 600;
+}
+small,
+time,
+kbd,
+.busy,
+.empty-list {
+  font-family: inherit;
+  color: var(--muted);
+  font-size: 0.89rem;
+}
+.blue {
+  color: #008ff5;
+}
+.added {
+  color: #098239;
+}
+.row {
+  gap: 0.6rem;
+}
+.center {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+.error {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #f2c3c3;
+  background: #fff3f3;
+  border-radius: var(--radius);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.busy {
+  padding: 0.75rem;
+}
+.spin {
+  animation: rotate 1.2s linear infinite;
+}
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.toast {
+  position: fixed;
+  z-index: 20;
+  bottom: 2.9rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.5rem 1rem;
+  background: #2a333b;
+  color: white;
+  border-radius: 6px;
+  box-shadow: 0 3px 12px #0002;
+  font-size: 0.95rem;
+}
+input:not([type='file']),
+textarea,
+select {
+  padding: 0.42rem 0.6rem;
+  outline: 0;
+  min-width: 0;
+  background: white;
+  border: 1px solid #aeb6bd;
+  border-radius: var(--radius);
+  line-height: 1.45;
+  font: inherit;
+}
+input:not([type='file']),
+textarea {
+  width: 100%;
+}
+input:not([type='file']):focus,
+textarea:focus,
+select:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 1px #3daee954;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #71787e;
+}
+.menu {
+  position: relative;
+  flex: none;
+}
+.popup {
+  position: absolute;
+  z-index: 5;
+  min-width: 9rem;
+  border-radius: 5px;
+  border: 1px solid #bfc4c8;
+  padding: 4px;
+  background: #fafbfc;
+  box-shadow: 0 4px 16px #20292e26;
+}
+.popup.right {
+  right: 0;
+}
+.popup.left {
+  left: 0;
+}
+.popup.above {
+  bottom: 100%;
+}
+.popup button {
+  width: 100%;
+  justify-content: flex-start;
+  white-space: nowrap;
+  font-size: 0.94rem;
+  gap: 0.6rem;
+  padding: 0.42rem 0.7rem;
+}
+.popup button:hover:not(:disabled) {
+  background: var(--active);
+}

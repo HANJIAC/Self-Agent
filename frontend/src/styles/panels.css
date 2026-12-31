@@ -1,0 +1,207 @@
+dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+  width: min(33rem, 95vw);
+  max-width: none;
+  max-height: none;
+}
+dialog.wide {
+  width: min(52rem, 95vw);
+}
+dialog::backdrop {
+  background: #1b2a3c33;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+  background: #fafbfc;
+  box-shadow: 0 10px 42px #19263440;
+  border: 1px solid #aab2ba;
+  border-radius: 7px;
+  overflow: auto;
+}
+.panel-header,
+.panel-footer,
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  background: var(--chrome);
+  padding: 0.58rem 0.9rem;
+}
+.panel-header {
+  border-bottom: 1px solid var(--outline);
+  justify-content: space-between;
+  padding: 0.32rem 0.58rem 0.32rem 1rem;
+}
+.panel-header strong {
+  overflow-wrap: anywhere;
+}
+.panel-footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+}
+.tabs {
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+.tabs button {
+  padding: 0.34rem 1.08rem;
+}
+.panel > form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.panel-body,
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-height: 0;
+}
+.panel-body {
+  overflow: auto;
+  padding: 1.05rem;
+}
+.panel-body > * {
+  flex-shrink: 0;
+}
+.panel-body label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.94rem;
+}
+.panel-body p,
+.panel-body strong,
+.reminder strong {
+  overflow-wrap: anywhere;
+}
+.panel-body > .row {
+  flex-wrap: wrap;
+}
+.panel-body > .row input {
+  flex: 1;
+  min-width: 6rem;
+}
+.panel-body textarea.editor {
+  font-family: Consolas, 'Microsoft YaHei', monospace;
+  height: 49vh;
+  line-height: 1.75;
+  resize: vertical;
+}
+.panel .settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+}
+.settings-grid label {
+  min-width: 0;
+}
+.settings-grid .full,
+.settings-grid .error,
+label:has(.secret) {
+  grid-column: 1/-1;
+}
+.secret {
+  display: flex;
+  gap: 0.52rem;
+}
+.reminder-filter {
+  position: relative;
+}
+.reminder-filter select,
+.reminder-toolbar button.standard {
+  height: 2rem;
+  padding-block: 0;
+}
+.reminder-filter select {
+  appearance: none;
+  width: 7.8rem;
+  padding-inline: 0.85rem 2rem;
+  border-color: #acb3b9;
+  background: linear-gradient(#fff, #f3f4f5);
+  cursor: pointer;
+}
+.reminder-filter select:hover {
+  border-color: var(--focus);
+  background: #e4f5ff;
+}
+.reminder-filter svg {
+  position: absolute;
+  right: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.panel .list-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.6rem;
+  padding: 0.55rem 0.65rem;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  background: #fff;
+}
+.panel .list-item.chosen {
+  background: var(--active);
+}
+.list-item small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.list-item button {
+  flex-shrink: 0;
+}
+.panel .results,
+.reminder,
+.stack {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: white;
+  padding: 0.85rem;
+}
+.results .link {
+  float: right;
+}
+.results article + article {
+  border-top: 1px solid var(--line);
+  padding-top: 0.55rem;
+  margin-top: 0.55rem;
+}
+.reminder {
+  background: linear-gradient(135deg, #fff, #f6f8fa);
+}
+.reminder .actions:not(:empty) {
+  margin-top: 0.5rem;
+  justify-content: flex-end;
+}
+.reminder small {
+  white-space: nowrap;
+}
+.reminder > .row + small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .panel-body {
+    padding: 0.74rem;
+  }
+  .panel .list-item {
+    flex-wrap: wrap;
+  }
+  .panel .settings-grid {
+    grid-template-columns: 1fr;
+  }
+}

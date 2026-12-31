@@ -1,0 +1,257 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  --side-width: clamp(228px, 20.1vw, 342px);
+}
+.window,
+.toolbar,
+.status {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.window {
+  position: relative;
+  justify-content: center;
+  height: 2.32rem;
+  border-bottom: 1px solid #b0b7bd;
+  background: linear-gradient(#e4e7ea, #dce0e4);
+  font-size: 1.06rem;
+  color: #121619;
+}
+.window img {
+  width: 1.64rem;
+  position: absolute;
+  left: 0.52rem;
+}
+.window .actions {
+  position: absolute;
+  right: 0.3rem;
+  gap: 0.06rem;
+}
+.window button {
+  min-width: 2.4rem;
+  padding: 0;
+}
+.window button:last-child:hover {
+  background: #da4453;
+  color: white;
+}
+.window svg.lucide {
+  width: 1.13rem;
+  height: 1.13rem;
+  stroke-width: 1.7;
+}
+.minimized .layout,
+.minimized .status {
+  display: none;
+}
+.restore {
+  margin: auto;
+}
+.layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+aside {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 var(--side-width);
+  width: var(--side-width);
+  border-right: 1px solid var(--outline);
+  background: linear-gradient(105deg, #f1f2f3, #eaedef);
+  padding: 0.35rem 0.42rem 0;
+}
+aside nav > button,
+.side-footer button {
+  justify-content: flex-start;
+  gap: 0.78rem;
+  width: 100%;
+  padding: 0.46rem 0.62rem;
+  min-height: 2.32rem;
+  font-size: 1.04rem;
+}
+kbd,
+.badge {
+  margin-left: auto;
+}
+kbd {
+  font-size: 0.93rem;
+  color: #484e55;
+}
+.badge {
+  color: white;
+  font-size: 0.8rem;
+  padding: 0 0.48rem;
+  border-radius: 20px;
+  background: var(--blue);
+}
+aside hr {
+  margin: 0.54rem 0.18rem;
+}
+.history {
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+}
+.empty-list {
+  padding: 0.8rem;
+}
+.history section + section {
+  margin-top: 0.68rem;
+}
+button.group {
+  width: 100%;
+  justify-content: space-between;
+  padding: 0.36rem 0.72rem;
+  font-weight: 500;
+  font-size: 0.95rem;
+  margin-bottom: 0.18rem;
+}
+.folded {
+  transform: rotate(-90deg);
+}
+.chat-row {
+  display: flex;
+  align-items: center;
+  min-height: 2.19rem;
+  border: 1px solid transparent;
+  border-radius: 5px;
+}
+.chat-row > button {
+  padding: 0.36rem 0 0.36rem 1rem;
+  justify-content: flex-start;
+  gap: 0.74rem;
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  font-size: 1rem;
+}
+.chat-row > button span,
+.toolbar h1,
+.model span,
+.activity span {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.chat-row:not(.active):hover {
+  background: var(--hover);
+}
+.chat-row > button:not(:disabled):hover {
+  background: transparent;
+}
+.chat-row .menu > button {
+  margin: 0 0.1rem;
+  visibility: hidden;
+  min-height: 1.6rem;
+}
+.chat-row:is(.active, :hover, :focus-within) .menu > button {
+  visibility: visible;
+}
+.chat-row.active {
+  background: linear-gradient(90deg, #c8ecff, #d3efff);
+  border-color: #35a9ee;
+}
+.side-footer {
+  border-top: 1px solid var(--line);
+  margin-top: 0.4rem;
+  padding: 0.33rem 0;
+}
+main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: #fff;
+}
+.toolbar {
+  height: 3.31rem;
+  gap: 0.31rem;
+  background: linear-gradient(135deg, #f9fafb, #f1f3f5);
+  border-bottom: 1px solid var(--outline);
+  padding: 0 0.65rem;
+}
+.toolbar h1 {
+  font-size: 1.23rem;
+  margin-left: 0.28rem;
+}
+.toolbar > .menu > button svg {
+  stroke-width: 2.7;
+}
+.scrim {
+  display: none;
+}
+.find {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.38rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  background: #f7f9fa;
+}
+.find input {
+  max-width: 26rem;
+}
+.status {
+  border-top: 1px solid #adb5bd;
+  height: 2.12rem;
+  background: linear-gradient(#eff1f3, #e5e8ea);
+  padding: 0 0.44rem;
+}
+.status button {
+  font-size: 0.89rem;
+  min-height: 1.7rem;
+}
+.status i {
+  display: block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: #d54646;
+}
+.status i.online {
+  background: #0b9c27;
+}
+.status i.waiting {
+  background: #ffae22;
+}
+@media (max-width: 760px) {
+  .window {
+    height: 2.6rem;
+  }
+  .window button {
+    min-width: 1.85rem;
+  }
+  .layout {
+    position: relative;
+  }
+  aside {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 9;
+    width: min(80vw, 280px);
+    box-shadow: 4px 0 14px #1112;
+    background: #eff1f3;
+  }
+  .scrim {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: #242c3640 !important;
+    z-index: 8;
+    border-radius: 0;
+  }
+  .chat-row .menu > button {
+    visibility: visible;
+  }
+  .toolbar {
+    gap: 0;
+    padding: 0 0.3rem;
+  }
+  .toolbar .divider {
+    display: none;
+  }
+}
