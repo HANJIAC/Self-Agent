@@ -1,0 +1,88 @@
+# 后端接口
+
+所有路径相对 `http://127.0.0.1:8000/api/v1`。除上传外，请求体使用 JSON。交互文档位于 [Swagger](http://127.0.0.1:8000/docs)。
+
+## 文本工作区
+
+| 方法 | 路径 | 请求和响应 |
+| --- | --- | --- |
+| GET | `/files` | 列表，含 name 和字节数 size |
+| POST | `/files` | 提交 name、content，新建文件并返回原文和 version |
+| POST | `/files/upload` | multipart 单个 file，保存副本 |
+| GET | `/files/{name}` | 返回 name、size、content、version |
+| PUT | `/files/{name}` | 提交 version、content，替换全文 |
+| POST | `/files/apply` | 提交 name、version、old_text、new_text，应用一处替换 |
+
+仅允许工作区顶层的 UTF-8 TXT 和 MD 文件，单文件最大 256 KiB。不能使用绝对路径、子目录、链接或路径跳转。API 上传后修改的是工作区副本。直接放入工作区的文件将原地更新。编辑建议使用 SHA-256 内容版本校验，拒绝过期版本、找不到原文和有多处匹配的修改。自动编辑保留 UTF-8 BOM 和纯 CRLF 文件的换行方式。
+
+## 对话
+
+| 方法 | 路径 | 请求和响应 |
+| --- | --- | --- |
+| POST | `/conversations` | 可省略请求体，或提交 title，返回会话 id |
+| GET | `/conversations` | 按最后活动时间倒序列出 |
+| PATCH | `/conversations/{id}` | 提交 title 重命名 |
+| DELETE | `/conversations/{id}` | 删除历史消息和待确认提醒，已排程提醒保留 |
+| GET | `/conversations/{id}/messages` | 默认最近 50 条，按发送顺序返回。limit 为 1–200，before 为上一页最早的消息 ID |
+| POST | `/conversations/{id}/messages` | 提交 content，可选 editable_file、model、attachments。返回 user、assistant、pending_reminders |
+
+模型上下文使用最近 40 条用户和助手消息。每轮的来源、草稿和建议独立保存。同一会话同时只能生成一个回答，其他会话可以并行。模型失败时不写入半轮对话，也不执行拟定的编辑。
+
+- `assistant.sources` 是本轮读取或检索到的去重文件名。
+- `assistant.file_edit` 是待应用或本轮已应用的修改，未产生编辑时为 null。只有本次请求指定的 editable_file 和建议文件名完全匹配时才自动保存。
+- `assistant.email_drafts` 是邮件草稿数组。核对收件人和正文后，通过 `POST /emails` 逐个发送。
+- `pending_reminders` 只包含本轮新建议。完整待办列表可查询 `GET /reminders?status=pending`。
+
+## 知识库
+
+| 方法 | 路径 | 请求和响应 |
+| --- | --- | --- |
+| POST | `/knowledge/documents` | multipart 重复字段 files，支持 UTF-8 TXT、MD、可提取文字的 PDF |
+| GET | `/knowledge/documents` | 来源文件名和文本块数 |
+| POST | `/knowledge/search` | 提交 query，limit 默认为 4，最多 20。返回 source、content 和从 0 起算的 PDF 页码 page |
+| POST | `/knowledge/summary` | 提交 source，按原文分段总结并合并结果 |
+| DELETE | `/knowledge/documents?source=demo.txt` | 仅删除该来源的向量索引 |
+| DELETE | `/knowledge?confirm=true` | 清空当前 langchain 集合，保留其他集合和工作区原文 |
+
+知识库与文本工作区相互独立。知识库接收上传时的内容，工作区修改不会自动重建向量。更新索引时先移除旧来源，再上传新版本。同名文件返回 409。每批最多 10 个文件、合计 20 MiB、4096 块。整篇总结上限 12 万字符，旧索引若缺少块序信息，无法保证完整还原原文顺序。
+
+成功索引时返回 201 和文档数组。未配置嵌入模型、嵌入请求失败或指定 `?context_only=true` 时，上传返回 200 和包含 `notice`、`attachments` 的对象。每个附件包含文件名 `source`、提取的 `text` 和截断标记 `truncated`。临时附件不写入工作区或向量库。发消息时在 `attachments` 中传入需要参考的附件，最多 10 个，正文合计不超过 32,000 字符。附件原文只用于当轮推理，后续提问需要再次附带。正常的问答记录仍会保存。
+
+建立索引和非空库检索会将相关文本发送给嵌入服务。总结和发送带附件的消息会将材料发送给聊天模型。使用已有索引时，需保持嵌入模型及向量维度一致。
+
+## 提醒与邮件
+
+| 方法 | 路径 | 请求和响应 |
+| --- | --- | --- |
+| POST | `/reminders` | 提交 task、time 和可选的 recipient，返回待确认提醒 |
+| GET | `/reminders` | 可按 status、conversation_id、unread 过滤 |
+| POST | `/reminders/{id}/confirm` | 确认后才进入排程 |
+| DELETE | `/reminders/{id}` | 取消待确认或已排程的提醒，保留取消记录 |
+| POST | `/reminders/{id}/read` | 标记已触发的提醒为已读 |
+| POST | `/emails` | 提交 subject、body、可选的 recipient，立即通过 SMTP 发送 |
+
+时间按后端所在电脑的本地时区解析，支持 `明天下午3点`、`后天10点半`、`15:30` 和 `2030-01-02 15:30:00`。仅提供时刻且今天已过时会顺延一天。有明确日期的过期时间会被拒绝。建议生成时就固定 scheduled_at，确认前请核对。
+
+提醒状态依次为 pending、scheduled、triggered，前两种可以转为 cancelled。查询 `GET /reminders?unread=true` 读取通知，读取本身不会清除通知。进程退出期间无法实时触发，重启后补执行已过期的排程。邮件发送和站内通知独立，缺少配置时 delivery 为 skipped，投递失败为 failed。若进程在投递中退出，下次启动将状态标为 unknown，不自动重发。
+
+邮件接口实际投递，收件人留空使用默认收件人。端口 465 使用 SMTP SSL，其他端口使用 STARTTLS。模型仅生成邮件草稿。
+
+## 设置与健康检查
+
+| 方法 | 路径 | 功能 |
+| --- | --- | --- |
+| GET | `/health` | 服务可用时返回 status 为 ok，不请求外部服务 |
+| GET | `/settings` | 读取不含凭据的配置 |
+| POST | `/settings/models` | 提交 provider、base_url 和 api_key，查询兼容服务的 `GET /models`，返回去重排序后的模型 ID 数组，不写入配置 |
+| PATCH | `/settings` | 深度合并提交的字段，并原子替换本地配置文件 |
+
+- `llm` 支持 provider、model、enabled_models、base_url、api_key 和 embedding。qwen、deepseek 可省略 base_url，其他 OpenAI 兼容服务需填写。查询模型列表时，只有目标地址与保存的地址相同才可复用本地密钥。
+- `llm.enabled_models` 为非空模型 ID 数组。旧配置沿用原模型。取消默认模型时，列表第一项成为默认模型。发消息时可传 `model` 指定本轮使用的已启用模型，省略时使用 `llm.model`，未启用的模型返回 422。
+- `llm.embedding` 支持 model、base_url、api_key。model 留空停用嵌入，同地址可沿用聊天密钥，不同地址必须单独配置。切换端点时原凭据会清除，除非在同一请求中显式填写。只读字段 `llm.embedding_configured` 表示模型、地址和密钥均已提供，服务是否接受请求以实际调用为准。
+- `email` 支持 smtp_server、smtp_port、username、password、default_recipient。password 填 SMTP 授权码。
+- `kb` 可修改 chunk_size 与 chunk_overlap，后者必须小于前者。接口不能更改存储目录。
+- 省略字段保留其值，给密钥字段传空字符串可清除。GET 返回的 api_key_set 和 password_set 只用于展示，不应回传到 PATCH。
+
+## 错误处理
+
+业务错误使用 `{"detail":"原因"}`。字段校验错误使用 detail 数组，包含 loc、msg 和 type。404 表示资源不存在，409 表示版本、状态、配置或并发冲突，413 表示超限，415 表示不支持的文档格式，422 表示参数或内容不合法，502 表示模型、嵌入或 SMTP 等操作失败。

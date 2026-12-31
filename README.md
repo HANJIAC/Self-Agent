@@ -1,76 +1,117 @@
-# Self-Agent
+# CyberHjc
 
-一个个人开发的 agent-Agent 小助手，支持上传文件进行智能问答、文档总结，并可创建定时任务发送邮件提醒。
+本地个人助手。React + TypeScript 桌面网页已接入 FastAPI，支持多轮对话、文本工作区、文件修改预览、知识库、提醒和邮件。也可以通过 Swagger 单独调试后端。
 
-## 功能特性
+## 启动
 
-- **智能问答**：上传文件后，基于文件内容进行对话式问答
-- **文档总结**：自动提取并总结上传文档的核心信息
-- **定时提醒**：支持创建定时任务，通过邮件发送提醒通知
-
-## 技术栈
-
-- **Agent 框架**：LangGraph + LangChain
-- **向量数据库**：ChromaDB
-- **大模型接入**：LangChain-OpenAI
-- **前端界面**：Streamlit
-- **定时任务**：APScheduler
-- **文档解析**：PyPDF、Unstructured、Markdown
-
-## 快速开始
-
-### 1. 安装依赖
-
-```bash
-conda run -n agent python -m pip install -r requirements.txt
-```
-`agent`为开发环境名称
-
-### 2. 配置信息
-
-编辑 `config.yaml`，填入你的 API Key 和邮箱配置：
-
-```yaml
-api_key: "YOUR_API_KEY_HERE"
-email: "YOUR_EMAIL_HERE"
-```
-
-或者启动项目后在网页侧边栏中填入你的API KEY 和邮箱相关配置
-
-> **注意**：
-> ```yaml
-> email:
->     password: YOUR_EMAIL_SMTP_PASSWORD
-> ```
-> 中的`YOUR_EMAIL_SMTP_PASSWORD`不是你的邮箱账户密码，是邮箱SMTP服务提供的**授权码**
-
-### 3. 启动项目
-
-```bash
-python cyber-agent/run.py
-```
-
-启动后会自动打开浏览器，即可开始使用。
-
-## 单元测试
-
-测试使用 pytest，覆盖提醒时间解析、文档处理、知识库检索、提醒管理、Agent 工具流程和邮件发送。大模型、向量数据库、SMTP 和后台调度器均使用 mock；不会调用模型 API、发送真实邮件或修改已有知识库。文档解析使用测试临时文件，Agent 流程使用真实 LangGraph 编排和模拟模型输出。
-
-请在项目根目录使用 Conda 的 `agent` 环境安装依赖并运行：
+在项目根目录使用 Python 3.12 的 `rag` 环境。
 
 ```powershell
-conda run -n agent python -m pip install -r requirements.txt
-conda run -n agent python -m pytest
+conda activate rag
+python -m backend
 ```
 
-测试位于根目录的 `tests/`，与源码目录 `cyber-agent/` 平级；依赖文件 `requirements.txt` 也位于根目录。根目录的 `pytest.ini` 配置测试路径和模块导入路径。时间解析测试固定当前时间为 `2026-10-08 10:00:00`，不依赖实际执行日期。
-
-如果 Windows 下 Conda 捕获中文测试输出时出现 GBK 编码错误，可在当前 PowerShell 会话中使用：
+保持后端运行，再开一个终端，从项目根目录启动前端。首次在新机器上运行时，先在 `frontend` 下执行 `npm ci`。
 
 ```powershell
-$env:PYTHONIOENCODING = "utf-8"
-$env:PYTHONUTF8 = "1"
-conda run --no-capture-output -n agent python -m pytest -q --tb=short
+cd frontend
+npm run dev
 ```
 
-已知缺陷使用 `xfail(strict=True)` 记录期望行为：下午时间转换、无效时分处理、拒绝过去日期、非法完整日期被降级解析成当天时间、工具异常恢复和来源跨轮累积。这些用例的预期失败不代表功能已修复；修复后会显示 XPASS 并使测试失败，此时应移除相应 xfail 标记。
+- [打开 CyberHjc](http://127.0.0.1:5173)
+- [前端使用说明与联调测试](frontend/README.md)
+- [Swagger 交互文档](http://127.0.0.1:8000/docs)
+- [OpenAPI JSON](http://127.0.0.1:8000/openapi.json)
+- [健康检查](http://127.0.0.1:8000/api/v1/health)
+
+第一次使用时，在左下角「设置 → 模型」填写服务地址和 API Key，勾选可用于聊天的模型并保存。可在输入框下方切换当前对话使用的模型。未配置模型也可以在「文件工作区」直接查看和编辑文本。聊天中输入 `@` 可引用文件，默认先展示差异，点击「应用修改」后才写入。
+
+嵌入模型可留空。未配置时，通过回形针或「知识库」上传的 TXT、Markdown 和可提取文字的 PDF 仅作为当前对话的临时附件，发送消息时会附带正文。附件不会进入向量库，刷新页面或移除附件后清空。需要长期编辑的文本请上传到「文件工作区」。
+
+![桌面端文件修改预览，使用隔离测试数据](docs/desktop.png)
+
+已有开发环境可以直接运行。新建环境时，运行依赖见 [requirements.txt](requirements.txt)，包含测试工具的依赖见 [requirements-dev.txt](requirements-dev.txt)。
+
+```powershell
+python -m pip install -r requirements-dev.txt
+```
+
+默认只监听本机 `127.0.0.1:8000`，支持来自 `http://localhost:5173` 和 `http://127.0.0.1:5173` 的 React 请求。当前没有用户认证，本机其他进程也能访问。请保持单进程启动，避免多个调度器同时处理到期任务。
+
+## 先试一次文本修改
+
+不配置模型也能通过接口直接读写文件。下面的 PowerShell 示例会在 `data/workspace` 创建一个新文件，仅当内容仍是读取时的版本才会保存。
+
+```powershell
+$api = 'http://127.0.0.1:8000/api/v1'
+$json = 'application/json; charset=utf-8'
+$file = Invoke-RestMethod "$api/files" -Method Post -ContentType $json -Body '{"name":"demo.txt","content":"Monday"}'
+$change = @{version = $file.version; content = 'Tuesday'} | ConvertTo-Json
+Invoke-RestMethod "$api/files/demo.txt" -Method Put -ContentType $json -Body $change
+Invoke-RestMethod "$api/files/demo.txt"
+```
+
+重复创建同名文件会返回 409。已有文件可直接用 GET 读取。也可以把自己的 TXT 或 Markdown 文件放进工作目录，或用 `POST /files/upload` 上传副本。
+
+### 让 Agent 修改文件
+
+1. 在 Swagger 中用 `PATCH /api/v1/settings` 配置支持工具调用的模型。默认供应商为 qwen，默认模型为 qwen-max。只提交希望变更的字段。首次需填写 `llm.api_key`，也可以在本地配置文件中填写。
+2. 用 `POST /api/v1/conversations` 创建会话，取得 `id`。
+3. 调用 `POST /api/v1/conversations/{id}/messages`，示例请求如下。
+
+```json
+{
+  "content": "读取 demo.txt，把 Tuesday 改成 Wednesday。"
+}
+```
+
+默认模式只生成建议。检查响应中 `assistant.file_edit` 的原文和新文字，确认后把整个 `file_edit` 对象原样提交到 `POST /api/v1/files/apply`。如果文件在此期间有改动，接口返回 409，需重新读取。
+
+如需让 Agent 在本轮直接保存，发送消息时明确指定文件。
+
+```json
+{
+  "content": "把 demo.txt 里的 Wednesday 改成 Thursday。",
+  "editable_file": "demo.txt"
+}
+```
+
+以 `assistant.edit_applied` 判断本轮是否自动写入。授权只对这一轮、这一个精确文件名有效。每轮最多替换一处唯一匹配的原文。工具必须先读后改。空文件可以从空字符串开始写入。文件内容可能随工具结果发送到所配置的模型服务，工作区只放允许模型处理的文件。
+
+## 接口和数据
+
+完整请求体、返回值、操作顺序见 [接口说明](docs/api.md) 和运行中的 Swagger。所有业务接口都使用 `/api/v1` 前缀，当前返回完整 JSON，未启用流式输出。
+
+| 目录或文件 | 职责 |
+| --- | --- |
+| [backend/main.py](backend/main.py) | FastAPI 应用、路由、来源限制与异常处理 |
+| [backend/runtime.py](backend/runtime.py) | 创建和释放数据库、知识库与调度器 |
+| [backend/api](backend/api) | 按功能划分的 HTTP 接口 |
+| [backend/services](backend/services) | 对话、文件、文档、邮件、时间解析及提醒 |
+| [backend/agent](backend/agent) | OpenAI 兼容模型、LangGraph 和工具 |
+| [backend/storage.py](backend/storage.py) | SQLAlchemy 表结构及 SQLite 连接 |
+| [backend/config.py](backend/config.py) | 本地配置、校验、敏感字段过滤 |
+| [tests](tests) | 单元测试和接口集成测试 |
+| [frontend](frontend) | React + Vite 前端 |
+
+运行数据全部放在已被 Git 忽略的 `data/` 下。
+
+| 路径 | 内容 |
+| --- | --- |
+| `data/config.yaml` | 模型、邮件及文档切块配置。首次保存时创建 |
+| `data/cyberhjc.sqlite3` | 对话、消息、修改建议、邮件草稿和提醒 |
+| `data/workspace/` | 可读写的 UTF-8 文本文件 |
+| `data/vector_store/` | 既有 Chroma 的 langchain 集合 |
+
+迁移旧项目时，先备份数据，再将旧配置中需要保留的字段放入本地配置，或从 [无凭据模板](backend/config.example.yaml) 开始。知识库相对路径以配置文件所在目录为基准。旧配置中的 `../data/vector_store` 仍指向根目录下的同一份索引。
+
+API Key 和 SMTP 授权码如有设置，会以明文保存在本地 YAML 中。读取配置只返回是否设置，不返回密钥。不要提交或分享数据目录。如果凭据曾进入 Git 历史，请在对应服务端更换。
+
+## 测试
+
+```powershell
+conda activate rag
+python -m pytest -q
+```
+
+测试使用独立临时目录，真实运行 FastAPI、SQLite、APScheduler、LangGraph、Chroma 和文本文件读写。外部模型请求、嵌入服务及 SMTP 被替换为测试实现。接口测试不会启动长期服务，也不需要真实凭据。
