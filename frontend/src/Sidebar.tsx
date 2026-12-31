@@ -4,6 +4,7 @@ import {
   Search,
   FolderClosed,
   Library,
+  Blocks,
   Bell,
   Settings,
   ChevronDown,
@@ -55,6 +56,10 @@ export default function Sidebar({ chats, active, openChat, unread, error }: Prop
         <button onClick={() => show({ type: 'knowledge' })}>
           <Library />
           知识库
+        </button>
+        <button onClick={() => show({ type: 'skills' })}>
+          <Blocks />
+          Skill 管理
         </button>
         <button onClick={() => show({ type: 'reminders' })}>
           <Bell />

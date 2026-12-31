@@ -1,3 +1,35 @@
+.skills .list-item .skill-info {
+  flex: 1;
+  justify-content: flex-start;
+  min-width: 0;
+  text-align: left;
+}
+.skills .skill-info small,
+.skill-menu button small {
+  display: block;
+  white-space: normal;
+  padding: 0;
+  color: var(--muted);
+}
+.skill-menu button span,
+.skill-info span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.skills select {
+  max-width: 60%;
+}
+.skill-preview {
+  background: white;
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.92rem;
+  max-height: 48vh;
+  overflow: auto;
+}
 dialog {
   position: fixed;
   inset: 0;

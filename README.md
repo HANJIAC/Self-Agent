@@ -38,6 +38,14 @@ python -m pip install -r requirements-dev.txt
 
 默认只监听本机 `127.0.0.1:8000`，支持来自 `http://localhost:5173` 和 `http://127.0.0.1:5173` 的 React 请求。当前没有用户认证，本机其他进程也能访问。请保持单进程启动，避免多个调度器同时处理到期任务。
 
+## Skill 管理
+
+在左侧打开「Skill 管理」，点击「导入文件夹」，选择 [examples/polish](examples/polish) 体验文本润色。点击条目可预览文件或通过同名文件夹更新。停用后不会出现在聊天菜单，删除只移除 SQLite 里的副本。
+
+点击聊天输入框下方的 Skill 按钮选择技能，或直接发送 `/skill polish 请润色这句话：今天我们对项目进行了一个讨论。`。每轮最多使用一个 Skill，下一轮需要再次选择。
+
+文件夹根目录需要 UTF-8 编码的 `SKILL.md`。推荐按示例填写 YAML 头中的 name 和 description。支持 references 和 assets 子目录下的 MD、TXT 参考文件，合计最多 64 个文件、32,000 字符。调用时全部导入文本都会发送给聊天模型，请先检查内容。脚本和二进制资源不会导入或执行。
+
 ## 先试一次文本修改
 
 不配置模型也能通过接口直接读写文件。下面的 PowerShell 示例会在 `data/workspace` 创建一个新文件，仅当内容仍是读取时的版本才会保存。

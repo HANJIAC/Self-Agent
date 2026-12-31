@@ -20,6 +20,7 @@ from .files import TextEdit, Workspace
 from .knowledge import Knowledge
 from .mail import Mail
 from .reminders import ReminderView
+from .skills import Skills
 
 
 class ConversationView(Schema):
@@ -53,11 +54,13 @@ class Chat:
         config: ConfigStore,
         knowledge: Knowledge,
         workspace: Workspace,
+        skills: Skills,
     ):
         self.sessions = sessions
         self.config = config
         self.knowledge = knowledge
         self.workspace = workspace
+        self.skills = skills
         self.lock = Lock()
         self.busy: set[str] = set()
 
@@ -132,14 +135,14 @@ class Chat:
                 else AIMessage(content=row.content)
                 for row in self.messages(conversation_id, limit=40)
             ]
-            prompt = content
+            prompt = self.skills.prompt(content)
             if attachments:
                 if sum(len(item.text) for item in attachments) > MAX_CONTEXT:
                     raise ServiceError(413, "对话附件正文合计不能超过 32000 个字符")
                 material = json.dumps(
                     [item.model_dump() for item in attachments], ensure_ascii=False
                 )
-                prompt = f"本轮临时附件（仅供参考）：{material}\n\n用户提问：{content}"
+                prompt = f"本轮临时附件（仅供参考）：{material}\n\n用户提问：{prompt}"
             history.append(HumanMessage(content=prompt))
             llm = self.config.read().llm
             if model_id is not None:

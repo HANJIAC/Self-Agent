@@ -7,6 +7,7 @@ import { modelKey, useUI, refresh, stamp, useSettings } from '../state'
 import { Modal, ErrorLine } from '../ui'
 import Files from './Files'
 import Knowledge from './Knowledge'
+import Skills from './Skills'
 import SettingsPanel from './Settings'
 import Reminders from './Reminders'
 import Diff from '../Diff'
@@ -176,6 +177,8 @@ export default function Panels(props: Props) {
   const panel = useUI((s) => s.panel)
   if (!panel) return null
   switch (panel.type) {
+    case 'skills':
+      return <Skills id={props.active} />
     case 'search':
       return <SearchPanel {...props} />
     case 'rename':

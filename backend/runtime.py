@@ -9,6 +9,7 @@ from .services.chat import Chat
 from .services.files import Workspace
 from .services.knowledge import Knowledge
 from .services.reminders import Reminders
+from .services.skills import Skills
 from .storage import open_database
 
 
@@ -19,6 +20,7 @@ class Services:
     knowledge: Knowledge
     reminders: Reminders
     files: Workspace
+    skills: Skills
 
 
 @contextmanager
@@ -29,10 +31,11 @@ def runtime(data_dir: Path):
     knowledge = Knowledge(config)
     engine, sessions = open_database(data_dir / "cyberhjc.sqlite3")
     reminders = Reminders(sessions, config)
-    chat = Chat(sessions, config, knowledge, files)
+    skills = Skills(sessions)
+    chat = Chat(sessions, config, knowledge, files, skills)
     try:
         reminders.start()
-        yield Services(config, chat, knowledge, reminders, files)
+        yield Services(config, chat, knowledge, reminders, files, skills)
     finally:
         if reminders.scheduler.running:
             reminders.scheduler.shutdown(wait=True)

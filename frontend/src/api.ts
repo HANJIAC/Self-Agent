@@ -96,7 +96,16 @@ const reminders = '/reminders'
 const filePath = (name: string) => files + '/' + encodeURIComponent(name)
 const messagePath = (id: string) => conversations + '/' + id + '/messages'
 
+export type Skill = { name: string; description: string; enabled: boolean; paths: string[] }
+const skillPath = (name: string) => '/skills/' + encodeURIComponent(name)
 export const api = {
+  skills: () => request<Skill[]>('/skills'),
+  skill: (name: string) => request<Skill & { files: Record<string, string> }>(skillPath(name)),
+  importSkill: (files: FormData, name?: string) =>
+    request<Skill>(name ? skillPath(name) : '/skills', name ? 'PUT' : 'POST', files),
+  enableSkill: (name: string, enabled: boolean) =>
+    request<Skill>(skillPath(name), 'PATCH', { enabled }),
+  deleteSkill: (name: string) => request<void>(skillPath(name), 'DELETE'),
   health: () => request<{ status: string }>('/health'),
   settings: () => request<Settings>('/settings'),
   configure: (patch: object) => request<Settings>('/settings', 'PATCH', patch),

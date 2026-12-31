@@ -7,6 +7,15 @@ export const cache = new QueryClient({
 })
 export const refresh = (key: string) => cache.invalidateQueries({ queryKey: [key] })
 export const useSettings = () => useQuery({ queryKey: ['settings'], queryFn: api.settings })
+export const useSkills = () => useQuery({ queryKey: ['skills'], queryFn: api.skills })
+export function insertSkill(id: string, name: string) {
+  const state = useUI.getState()
+  const old = state.drafts[id]
+  const text = (old?.text || '').replace(/^\/(?:skill(?:\s+\S+)?\s*|$)/, '')
+  state.draft(id, { ...old, text: '/skill ' + name + ' ' + text })
+  state.show(null)
+  requestAnimationFrame(() => document.getElementById('prompt')?.focus())
+}
 export const useFiles = () => useQuery({ queryKey: ['files'], queryFn: api.files, staleTime: 0 })
 export const useReminders = () =>
   useQuery({ queryKey: ['reminders'], queryFn: api.reminders, refetchInterval: 10_000 })
@@ -21,6 +30,7 @@ export type Panel =
   | { type: 'settings'; tab?: 'llm' | 'email' | 'kb' }
   | { type: 'files'; name?: string; sources?: string[] }
   | { type: 'knowledge'; source?: string }
+  | { type: 'skills' }
   | { type: 'reminders' }
   | { type: 'rename' | 'delete'; chat: Conversation }
   | { type: 'mail'; mail: Mail; token: string }

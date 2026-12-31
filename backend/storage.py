@@ -16,6 +16,15 @@ class Base(DeclarativeBase):
     pass
 
 
+class Skill(Base):
+    __tablename__ = "skills"
+    name: Mapped[str] = mapped_column(primary_key=True)
+    description: Mapped[str]
+    enabled: Mapped[bool]
+    paths: Mapped[list] = mapped_column(JSON)
+    files: Mapped[dict] = mapped_column(JSON, deferred=True)
+
+
 class Conversation(Base):
     __tablename__ = "conversations"
 

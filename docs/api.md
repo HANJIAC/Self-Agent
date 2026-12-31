@@ -33,6 +33,19 @@
 - `assistant.email_drafts` 是邮件草稿数组。核对收件人和正文后，通过 `POST /emails` 逐个发送。
 - `pending_reminders` 只包含本轮新建议。完整待办列表可查询 `GET /reminders?status=pending`。
 
+## Skill
+
+| 方法 | 路径 | 用途 |
+| --- | --- | --- |
+| GET | `/skills` | 列出名称、描述、状态及文件路径 |
+| GET | `/skills/{name}` | 获取详情和 files 文本映射 |
+| POST | `/skills` | multipart 重复字段 files，文件名使用相对于技能目录的路径，新建时默认启用 |
+| PUT | `/skills/{name}` | 同名技能整体替换，保留启用状态 |
+| PATCH | `/skills/{name}` | 传入 `{"enabled":false}` 停用，传 true 启用 |
+| DELETE | `/skills/{name}` | 删除已导入的技能 |
+
+向聊天接口提交以 `/skill 名称` 开头的 content 可在本轮使用该技能。技能不存在返回 404，停用或重复导入返回 409。原始命令保留在聊天记录里，调用时临时加入的指令和参考资料不会作为消息正文保存。
+
 ## 知识库
 
 | 方法 | 路径 | 请求和响应 |

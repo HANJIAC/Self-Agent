@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowUp,
+  Blocks,
   Check,
   ChevronDown,
   FileText,
@@ -16,6 +17,7 @@ import { api } from './api'
 import { fitContext, removeAttachment, uploadDocuments, useAttachments } from './attachments'
 import { modelKey, refresh, useFiles, useSettings, useUI, type Draft } from './state'
 import { ErrorLine } from './ui'
+import { useSkills, insertSkill } from './state'
 
 type Props = { id: string; busy: boolean; send: (draft: Draft, model?: string) => Promise<void> }
 export default function Composer({ id, busy, send }: Props) {
@@ -32,7 +34,8 @@ export default function Composer({ id, busy, send }: Props) {
   const context = useAttachments((s) => s[id])
   const attachments = useMemo(() => fitContext(context?.attachments || []), [context])
   const { data: files = [], error } = useFiles()
-  const [picker, setPicker] = useState<'mention' | 'access' | 'model' | null>(null)
+  const [picker, setPicker] = useState<'mention' | 'access' | 'model' | 'skill' | null>(null)
+  const skills = useSkills()
   const [cursor, setCursor] = useState(0)
   const [highlight, choose] = useState(0)
   const [selectedModel, setModel] = useState(() => (id ? localStorage.getItem(modelKey(id)) : null))
@@ -107,7 +110,42 @@ export default function Composer({ id, busy, send }: Props) {
       }}
     >
       <ErrorLine error={upload.error} />
-      {picker === 'model' ? (
+      {picker === 'skill' ? (
+        <div className="popup picker skill-menu">
+          <strong>本轮使用 Skill</strong>
+          <ErrorLine error={skills.error} />
+          {skills.data
+            ?.filter((item) => item.enabled)
+            .map((item) => (
+              <button
+                key={item.name}
+                onClick={() => {
+                  insertSkill(id, item.name)
+                  setPicker(null)
+                }}
+              >
+                <Blocks size={16} />
+                <span>
+                  {item.name}
+                  <small>{item.description}</small>
+                </span>
+              </button>
+            ))}
+          {skills.data && !skills.data.some((item) => item.enabled) && (
+            <small>暂无已启用的 Skill</small>
+          )}
+          <hr />
+          <button
+            onClick={() => {
+              setPicker(null)
+              show({ type: 'skills' })
+            }}
+          >
+            <Settings size={16} />
+            管理 Skill
+          </button>
+        </div>
+      ) : picker === 'model' ? (
         <div className="popup picker model-menu">
           <strong>当前对话模型</strong>
           {models.map((name) => (
@@ -219,7 +257,7 @@ export default function Composer({ id, busy, send }: Props) {
             choose(0)
             const mentions = /(^|\s)@[^\s@]*$/.test(value.slice(0, selectionStart))
             if (mentions && !picker) void refresh('files')
-            setPicker(mentions ? 'mention' : null)
+            setPicker(mentions ? 'mention' : /^\/(skill\s*)?$/.test(value) ? 'skill' : null)
           }}
           onKeyDown={(e) => {
             if (e.nativeEvent.isComposing || e.keyCode === 229) return
@@ -279,6 +317,16 @@ export default function Composer({ id, busy, send }: Props) {
           >
             <FolderClosed />
             <span>工作区</span>
+            <ChevronDown size={15} />
+          </button>
+          <button
+            disabled={busy}
+            title="调用 Skill"
+            aria-expanded={picker === 'skill'}
+            onClick={() => setPicker(picker === 'skill' ? null : 'skill')}
+          >
+            <Blocks />
+            <span>Skill</span>
             <ChevronDown size={15} />
           </button>
           <i className="divider" />
