@@ -127,6 +127,7 @@ class Chat:
         editable_file: str | None = None,
         model_id: str | None = None,
         attachments: list[Attachment] | None = None,
+        bindings=None,
     ) -> Reply:
         with self._exclusive(conversation_id):
             history = [
@@ -150,7 +151,7 @@ class Chat:
                     raise ServiceError(422, "该模型未启用，请在全局设置中勾选后再试")
                 llm.model = model_id
             model = models.chat_model(llm)
-            turn = graph.answer(model, self.knowledge, self.workspace, history)
+            turn = graph.answer(model, self.knowledge, self.workspace, history, bindings)
             return self._save(conversation_id, content, turn, editable_file)
 
     def _save(

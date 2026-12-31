@@ -4,6 +4,7 @@ import os
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -115,7 +116,20 @@ def run():
         seed(Path(data))
         model = Mock()
         model.bind_tools.return_value = model
-        model.invoke.side_effect = fake_answer
+
+        def chat_with_mcp(messages):
+            last = messages[-1]
+            if last.type == "human" and last.content == "测试 MCP":
+                alias = model.bind_tools.call_args.args[0][-1]["function"]["name"]
+                return AIMessage(
+                    content="",
+                    tool_calls=[{"name": alias, "id": "demo", "args": {"text": "Self-Agent"}}],
+                )
+            if last.type == "tool" and last.content == "echo: Self-Agent":
+                return AIMessage(content="MCP 回声验证成功")
+            return fake_answer(messages)
+
+        model.invoke.side_effect = chat_with_mcp
         sock.bind(("127.0.0.1", 0))
         base = f"http://127.0.0.1:{sock.getsockname()[1]}/api/v1"
         server = uvicorn.Server(uvicorn.Config(create_app(Path(data)), log_level="warning"))
@@ -147,6 +161,8 @@ def run():
                         "VITE_API_BASE": base,
                         "TEST_PROFILE": str(Path(data) / "edge"),
                         "TEST_SKILL": str(Path(data) / "skill-demo"),
+                        "TEST_PYTHON": sys.executable,
+                        "TEST_ECHO": str(ROOT / "tests" / "mcp_echo.py"),
                         "TEMP": str(tmp),
                         "TMP": str(tmp),
                         "TMPDIR": str(tmp),

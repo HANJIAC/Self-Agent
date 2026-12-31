@@ -26,6 +26,8 @@ import {
 import { Menu, Busy, ErrorLine } from './ui'
 import Sidebar from './Sidebar'
 import Composer from './Composer'
+import { MCPApproval } from './MCPChat'
+import { mcpKey } from './mcp'
 import Thread from './Thread'
 import Panels from './panels/Panels'
 
@@ -41,10 +43,14 @@ function download(chat: Conversation, messages: Message[]) {
 }
 
 export default function App() {
-  const [selected, select] = useState<string | null>(() => localStorage.getItem('self-agent.active'))
+  const [selected, select] = useState<string | null>(() =>
+    localStorage.getItem('self-agent.active'),
+  )
   const [sidebar, toggle] = useState(() => innerWidth > 760)
   const [filter, search] = useState<string | null>(null)
-  const [tasks, setTasks] = useState<Record<string, { text?: string; error?: string }>>({})
+  const [tasks, setTasks] = useState<
+    Record<string, { text?: string; error?: string; mcp?: boolean }>
+  >({})
   const [creating, setCreating] = useState(false)
   const show = useUI((s) => s.show)
   const toast = useUI((s) => s.toast)
@@ -113,7 +119,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', keys)
   }, [id, show, openChat])
 
-  async function send(value: Draft, model?: string) {
+  async function send(value: Draft, model?: string, servers: string[] = []) {
     const text = value.text.trim()
     if (!text || task?.text || creating) return
     search(null)
@@ -127,12 +133,13 @@ export default function App() {
         cache.setQueryData(['messages', chat.id], [])
         target = chat.id
         moveNewAttachments(target)
+        if (servers.length) localStorage.setItem(mcpKey(target), JSON.stringify(servers))
         if (model) localStorage.setItem(modelKey(target), model)
         openChat(target)
         setCreating(false)
       }
       draft(id, { text: '' })
-      setTasks((prev) => ({ ...prev, [target]: { text } }))
+      setTasks((prev) => ({ ...prev, [target]: { text, mcp: servers.length > 0 } }))
       const context = useAttachments.getState()[target]
       const result = await api.send(
         target,
@@ -140,6 +147,7 @@ export default function App() {
         value.editable,
         model,
         context && fitContext(context.attachments),
+        servers,
       )
       await cache.cancelQueries({ queryKey: ['messages', target] })
       cache.setQueryData<Message[]>(['messages', target], (prev = []) => [
@@ -268,6 +276,7 @@ export default function App() {
               </button>
             </div>
           )}
+          {task?.mcp && id && <MCPApproval key={id} id={id} />}
           <Composer
             key={'composer-' + id}
             id={id}

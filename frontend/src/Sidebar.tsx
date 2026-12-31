@@ -5,6 +5,7 @@ import {
   FolderClosed,
   Library,
   Blocks,
+  Cable,
   Bell,
   Settings,
   ChevronDown,
@@ -64,6 +65,10 @@ export default function Sidebar({ chats, active, openChat, unread, error }: Prop
         <button onClick={() => show({ type: 'skills' })}>
           <Blocks />
           Skill 管理
+        </button>
+        <button onClick={() => show({ type: 'mcp' })}>
+          <Cable />
+          MCP 服务
         </button>
         <button onClick={() => show({ type: 'reminders' })}>
           <Bell />

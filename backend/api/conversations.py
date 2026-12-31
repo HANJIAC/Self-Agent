@@ -1,3 +1,5 @@
+import asyncio
+
 from fastapi import APIRouter, Query
 from pydantic import Field
 
@@ -14,6 +16,7 @@ class Title(Schema):
 
 
 class Prompt(Schema):
+    mcp_servers: list[Text] = Field(default_factory=list, max_length=32)
     content: Text = Field(max_length=32000)
     attachments: list[Attachment] = Field(default_factory=list, max_length=MAX_FILES)
     model: Text | None = Field(None, description="本轮使用的已启用模型，省略时使用默认模型")
@@ -53,7 +56,14 @@ def messages(
 
 
 @router.post("/{conversation_id}/messages", summary="发送消息并等待完整回答")
-def send(conversation_id: str, body: Prompt, svc: AppServices) -> Reply:
-    return svc.chat.send(
-        conversation_id, body.content, body.editable_file, body.model, body.attachments
+async def send(conversation_id: str, body: Prompt, svc: AppServices) -> Reply:
+    bindings = svc.mcp.resolve(conversation_id, body.mcp_servers)
+    return await asyncio.to_thread(
+        svc.chat.send,
+        conversation_id,
+        body.content,
+        body.editable_file,
+        body.model,
+        body.attachments,
+        bindings,
     )

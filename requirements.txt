@@ -1,6 +1,7 @@
 # Python 3.12, backend
 fastapi>=0.141,<1
 httpx>=0.28,<1
+mcp>=1.30,<2
 uvicorn>=0.51,<1
 pydantic>=2.12,<3
 python-multipart>=0.0.32

@@ -56,7 +56,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(
+export async function request<T>(
   path: string,
   method = 'GET',
   data?: unknown,
@@ -139,7 +139,15 @@ export const api = {
     editable_file?: string,
     model?: string,
     attachments?: Attachment[],
-  ) => request<Reply>(messagePath(id), 'POST', { content, editable_file, model, attachments }),
+    mcp_servers?: string[],
+  ) =>
+    request<Reply>(messagePath(id), 'POST', {
+      content,
+      editable_file,
+      model,
+      attachments,
+      mcp_servers,
+    }),
   files: () => request<FileInfo[]>(files),
   read: (name: string) => request<TextFile>(filePath(name)),
   newFile: (name: string, content: string) => request<TextFile>(files, 'POST', { name, content }),

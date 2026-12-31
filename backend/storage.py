@@ -16,6 +16,16 @@ class Base(DeclarativeBase):
     pass
 
 
+class MCPServer(Base):
+    __tablename__ = "mcp_servers"
+
+    id: Mapped[str] = mapped_column(primary_key=True, default=new_id)
+    name: Mapped[str] = mapped_column(unique=True)
+    config: Mapped[dict] = mapped_column(JSON)
+    allowed: Mapped[list] = mapped_column(JSON, default=list)
+    revision: Mapped[str] = mapped_column(default=new_id)
+
+
 class Skill(Base):
     __tablename__ = "skills"
     name: Mapped[str] = mapped_column(primary_key=True)

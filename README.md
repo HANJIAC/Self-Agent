@@ -1,6 +1,6 @@
 # Self-Agent
 
-本地个人助手。React + TypeScript 桌面网页已接入 FastAPI，支持多轮对话、文本工作区、文件修改预览、知识库、提醒和邮件。也可以通过 Swagger 单独调试后端。
+本地个人助手。React + TypeScript 桌面网页已接入 FastAPI，支持多轮对话、文本工作区、文件修改预览、知识库、Skill、MCP 工具、提醒和邮件。也可以通过 Swagger 单独调试后端。
 
 ## 启动
 
@@ -45,6 +45,32 @@ python -m pip install -r requirements-dev.txt
 点击聊天输入框下方的 Skill 按钮选择技能，或直接发送 `/skill polish 请润色这句话：今天我们对项目进行了一个讨论。`。每轮最多使用一个 Skill，下一轮需要再次选择。
 
 文件夹根目录需要 UTF-8 编码的 `SKILL.md`。推荐按示例填写 YAML 头中的 name 和 description。支持 references 和 assets 子目录下的 MD、TXT 参考文件，合计最多 64 个文件、32,000 字符。调用时全部导入文本都会发送给聊天模型，请先检查内容。脚本和二进制资源不会导入或执行。
+
+## 连接 MCP 服务
+
+后端使用官方 Python SDK `mcp`。如从旧版升级，请在 rag 环境按上面的依赖文件安装缺少的包并重启后端。当前支持 stdio 和 Streamable HTTP 的 Tools 功能。
+
+可以先用项目自带的[离线回声服务](tests/mcp_echo.py)体验。用激活了 rag 的终端启动后端，在「MCP 服务 → 导入 JSON」中粘贴以下配置。若系统有多个 Python，可将 command 换为 rag 中 python.exe 的绝对路径。
+
+```json
+{
+  "mcpServers": {
+    "本地回声": {
+      "command": "python",
+      "args": ["-B", "tests/mcp_echo.py"]
+    }
+  }
+}
+```
+
+1. 导入只保存配置。核对启动命令后点击「连接」。「测试连接」会实际启动服务并在测试结束后断开。
+2. 在「工具授权」中勾选 `echo` 并保存。新工具默认不授权。
+3. 从输入框下方的 MCP 菜单选中「本地回声」，向支持工具调用的模型发送「请调用 echo 返回 Self-Agent」。
+4. 核实服务、工具和参数后点击「允许本次」或「拒绝」。两分钟未确认会自动拒绝。批准后工具结果会传给聊天模型。
+
+连接 HTTP 服务时填写完整 MCP 地址，支持 Bearer Token 和自定义请求头。远程地址须使用 HTTPS。本机可用 `http://127.0.0.1:端口/mcp`。暂不支持 OAuth 登录、旧版 SSE、Resources 或 Prompts。
+
+**仅连接可信服务。** 本地进程具有当前用户的权限，启动时就能执行代码，工具授权无法隔离进程。npx、uvx 等启动器可能下载依赖。避免在命令行和 URL 中放入凭据，使用 env 或 headers。这些值明文存入本地 SQLite。配置和授权在重启后保留，需手动重新连接。请保持 API 仅在可信的本机环境中使用。
 
 ## 先试一次文本修改
 
@@ -97,6 +123,7 @@ Invoke-RestMethod "$api/files/demo.txt"
 | [backend/api](backend/api) | 按功能划分的 HTTP 接口 |
 | [backend/services](backend/services) | 对话、文件、文档、邮件、时间解析及提醒 |
 | [backend/agent](backend/agent) | OpenAI 兼容模型、LangGraph 和工具 |
+| [backend/mcp](backend/mcp) | MCP 配置、连接管理、工具授权和调用确认 |
 | [backend/storage.py](backend/storage.py) | SQLAlchemy 表结构及 SQLite 连接 |
 | [backend/config.py](backend/config.py) | 本地配置、校验、敏感字段过滤 |
 | [tests](tests) | 单元测试和接口集成测试 |
@@ -107,7 +134,7 @@ Invoke-RestMethod "$api/files/demo.txt"
 | 路径 | 内容 |
 | --- | --- |
 | `data/config.yaml` | 模型、邮件及文档切块配置。首次保存时创建 |
-| `data/self-agent.sqlite3` | 对话、消息、修改建议、邮件草稿和提醒 |
+| `data/self-agent.sqlite3` | 对话、消息、修改建议、邮件草稿、提醒、Skill 和 MCP 配置 |
 | `data/workspace/` | 可读写的 UTF-8 文本文件 |
 | `data/vector_store/` | 既有 Chroma 的 langchain 集合 |
 

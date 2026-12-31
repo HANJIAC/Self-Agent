@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowUp,
   Blocks,
+  Cable,
   Check,
   ChevronDown,
   FileText,
@@ -14,12 +15,18 @@ import {
 } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { api } from './api'
+import { mcpKey, useServers } from './mcp'
+import { MCPMenu } from './MCPChat'
 import { fitContext, removeAttachment, uploadDocuments, useAttachments } from './attachments'
 import { modelKey, refresh, useFiles, useSettings, useUI, type Draft } from './state'
 import { ErrorLine } from './ui'
 import { useSkills, insertSkill } from './state'
 
-type Props = { id: string; busy: boolean; send: (draft: Draft, model?: string) => Promise<void> }
+type Props = {
+  id: string
+  busy: boolean
+  send: (draft: Draft, model?: string, servers?: string[]) => Promise<void>
+}
 export default function Composer({ id, busy, send }: Props) {
   const current = useUI((s) => s.drafts[id])
   const draft = useUI((s) => s.draft)
@@ -34,7 +41,16 @@ export default function Composer({ id, busy, send }: Props) {
   const context = useAttachments((s) => s[id])
   const attachments = useMemo(() => fitContext(context?.attachments || []), [context])
   const { data: files = [], error } = useFiles()
-  const [picker, setPicker] = useState<'mention' | 'access' | 'model' | 'skill' | null>(null)
+  const [picker, setPicker] = useState<'mention' | 'access' | 'model' | 'skill' | 'mcp' | null>(
+    null,
+  )
+  const servers = useServers()
+  const [selected, setSelected] = useState<string[]>(() =>
+    id ? JSON.parse(localStorage.getItem(mcpKey(id)) || '[]') : [],
+  )
+  const activeServers = selected.filter((key) =>
+    servers.data?.some((s) => s.id === key && s.connected && s.allowed.length),
+  )
   const skills = useSkills()
   const [cursor, setCursor] = useState(0)
   const [highlight, choose] = useState(0)
@@ -99,7 +115,7 @@ export default function Composer({ id, busy, send }: Props) {
     if (busy || !text.trim() || upload.isPending) return
     setPicker(null)
     upload.reset()
-    void send({ text, editable }, override)
+    void send({ text, editable }, override, activeServers)
   }
   return (
     <div
@@ -110,7 +126,16 @@ export default function Composer({ id, busy, send }: Props) {
       }}
     >
       <ErrorLine error={upload.error} />
-      {picker === 'skill' ? (
+      {picker === 'mcp' ? (
+        <MCPMenu
+          selected={activeServers}
+          change={(next) => {
+            setSelected(next)
+            if (id) localStorage.setItem(mcpKey(id), JSON.stringify(next))
+          }}
+          close={() => setPicker(null)}
+        />
+      ) : picker === 'skill' ? (
         <div className="popup picker skill-menu">
           <strong>本轮使用 Skill</strong>
           <ErrorLine error={skills.error} />
@@ -241,6 +266,7 @@ export default function Composer({ id, busy, send }: Props) {
           </button>
         )}
         <textarea
+          onFocus={() => setPicker(null)}
           id="prompt"
           ref={input}
           autoFocus
@@ -327,6 +353,16 @@ export default function Composer({ id, busy, send }: Props) {
           >
             <Blocks />
             <span>Skill</span>
+            <ChevronDown size={15} />
+          </button>
+          <button
+            disabled={busy}
+            title="选择 MCP 服务"
+            aria-expanded={picker === 'mcp'}
+            onClick={() => setPicker(picker === 'mcp' ? null : 'mcp')}
+          >
+            <Cable />
+            <span>MCP{activeServers.length ? ' · ' + activeServers.length : ''}</span>
             <ChevronDown size={15} />
           </button>
           <i className="divider" />

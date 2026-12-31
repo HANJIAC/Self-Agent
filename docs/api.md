@@ -33,6 +33,27 @@
 - `assistant.email_drafts` 是邮件草稿数组。核对收件人和正文后，通过 `POST /emails` 逐个发送。
 - `pending_reminders` 只包含本轮新建议。完整待办列表可查询 `GET /reminders?status=pending`。
 
+## MCP 服务
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/mcp/servers` | 服务列表、配置版本 revision、连接状态、工具、授权与本次运行最近 40 条事件。env 和 headers 仅返回键名 |
+| POST | `/mcp/servers` | 保存单个配置，返回 201，不启动服务 |
+| POST | `/mcp/import` | 提交 `{"mcpServers":{"demo":{"command":"python","args":["-B","tests/mcp_echo.py"]}}}`。每批 1–50 个，同名冲突整批回滚 |
+| PATCH | `/mcp/servers/{id}` | 断开后提交完整配置，清空工具授权。目标未变时省略 env 或 headers 保留原值，传空对象清除 |
+| DELETE | `/mcp/servers/{id}` | 断开并移除配置 |
+| POST | `/mcp/servers/{id}/test` | 提交 `{"revision":"当前版本","confirmed":true}`，实际连接并读取工具数量，随后关闭 |
+| POST | `/mcp/servers/{id}/connect` | 同上，保留连接。初始化超时 20 秒 |
+| POST | `/mcp/servers/{id}/disconnect` | 关闭连接并拒绝待确认调用 |
+| GET | `/mcp/servers/{id}/tools` | 当前连接发现的工具及其输入 schema |
+| PATCH | `/mcp/servers/{id}/tools` | 以 `{"allowed":["echo"]}` 替换授权列表，空数组取消全部 |
+| GET | `/mcp/pending/{conversation_id}` | 获取当前会话等待确认的调用、服务名和参数 |
+| POST | `/mcp/decisions/{id}` | 传 `{"conversation_id":"会话 ID","approved":true}` 批准该调用，false 拒绝。过期、重复或会话不符返回 409 |
+
+单个配置包含 name 和 transport。stdio 使用 command、args 字符串数组、cwd 和 env 字典；http 使用 url 和 headers 字典。请求头和环境变量明文保存，命令及参数会显示在界面中。
+
+发送聊天消息时可选传 `mcp_servers` 服务 ID 数组，默认空数组。每轮最多 32 个服务、100 个 MCP 工具。消息请求等待完整回答，客户端需并行轮询待确认调用。确认等待 120 秒，执行等待 30 秒。执行超时无法保证远端操作已取消，请先核实结果。工具文本最多返回 32,000 个字符，二进制内容不转发。
+
 ## Skill
 
 | 方法 | 路径 | 用途 |

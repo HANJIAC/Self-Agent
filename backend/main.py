@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .api import conversations, files, knowledge, reminders, skills, system
+from .api import conversations, files, knowledge, mcp, reminders, skills, system
 from .config import DATA_DIR
 from .errors import ServiceError
 from .runtime import runtime
@@ -22,7 +22,10 @@ def create_app(data_dir: Path = DATA_DIR) -> FastAPI:
     async def lifespan(app: FastAPI):
         with runtime(data_dir.resolve()) as services:
             app.state.services = services
-            yield
+            try:
+                yield
+            finally:
+                await services.mcp.close()
 
     app = FastAPI(title="Self-Agent", version="1.0.0", lifespan=lifespan)
 
@@ -60,7 +63,7 @@ def create_app(data_dir: Path = DATA_DIR) -> FastAPI:
         errors = [{"loc": e["loc"], "msg": e["msg"], "type": e["type"]} for e in exc.errors()]
         return JSONResponse({"detail": errors}, status_code=422)
 
-    for module in (system, conversations, files, knowledge, reminders, skills):
+    for module in (system, conversations, files, knowledge, reminders, skills, mcp):
         app.include_router(module.router, prefix="/api/v1")
     return app
 

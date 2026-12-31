@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .config import ConfigStore
+from .mcp.manager import Manager
 from .services.chat import Chat
 from .services.files import Workspace
 from .services.knowledge import Knowledge
@@ -21,6 +22,7 @@ class Services:
     reminders: Reminders
     files: Workspace
     skills: Skills
+    mcp: Manager
 
 
 def database_path(data_dir: Path) -> Path:
@@ -51,7 +53,9 @@ def runtime(data_dir: Path):
     chat = Chat(sessions, config, knowledge, files, skills)
     try:
         reminders.start()
-        yield Services(config, chat, knowledge, reminders, files, skills)
+        yield Services(
+            config, chat, knowledge, reminders, files, skills, Manager(sessions, data_dir.parent)
+        )
     finally:
         if reminders.scheduler.running:
             reminders.scheduler.shutdown(wait=True)

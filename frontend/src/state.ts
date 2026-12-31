@@ -40,6 +40,7 @@ export type Panel =
   | { type: 'files'; name?: string; sources?: string[] }
   | { type: 'knowledge'; source?: string }
   | { type: 'skills' }
+  | { type: 'mcp' }
   | { type: 'reminders' }
   | { type: 'rename' | 'delete'; chat: Conversation }
   | { type: 'mail'; mail: Mail; token: string }

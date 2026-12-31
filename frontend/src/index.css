@@ -3,6 +3,7 @@
 @import './styles/chat.css';
 @import './styles/panels.css';
 @import './styles/models.css';
+@import './styles/mcp.css';
 
 :root {
   font-family: 'Segoe UI', 'Noto Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
