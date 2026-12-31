@@ -25,6 +25,12 @@ FIXTURE = "组会记录.txt"
 
 
 def seed(folder: Path):
+    example = folder / "skill-demo"
+    (example / "references").mkdir(parents=True)
+    (example / "SKILL.md").write_text(
+        "---\nname: polish\ndescription: 润色文本\n---\n保留原意。", encoding="utf8"
+    )
+    (example / "references" / "example.txt").write_text("skill-example-text")
     (folder / "config.yaml").write_text(
         "llm: {embedding: {model: embed, api_key: dummy}}", encoding="utf8"
     )
@@ -68,6 +74,8 @@ def seed(folder: Path):
 
 
 def fake_answer(messages):
+    if "skill-example-text" in messages[-1].content:
+        return AIMessage(content="已应用润色技能")
     if messages[-1].type == "human" and "context-only-sample" in messages[-1].content:
         return AIMessage(content="收到临时附件")
     if messages[-1].type == "human" and messages[-1].content == "拟定邮件":
@@ -138,6 +146,7 @@ def run():
                         **os.environ,
                         "VITE_API_BASE": base,
                         "TEST_PROFILE": str(Path(data) / "edge"),
+                        "TEST_SKILL": str(Path(data) / "skill-demo"),
                         "TEMP": str(tmp),
                         "TMP": str(tmp),
                         "TMPDIR": str(tmp),
