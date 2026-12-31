@@ -24,4 +24,4 @@ Thumbs.db
 *.zip
 
 data/
-cyber-agent/config.yaml
+/*/config.yaml

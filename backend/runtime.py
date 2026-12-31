@@ -23,13 +23,29 @@ class Services:
     skills: Skills
 
 
+def database_path(data_dir: Path) -> Path:
+    """首次启动时沿用已有数据。数据库忙或有待恢复的日志时推迟改名。"""
+    current = data_dir / "self-agent.sqlite3"
+    legacy = data_dir / "cyberhjc.sqlite3"
+    if current.exists() or not legacy.exists():
+        return current
+    if any(data_dir.glob(legacy.name + "-*")):
+        return legacy
+    try:
+        return legacy.rename(current)
+    except OSError:
+        if current.exists():
+            return current
+        return legacy
+
+
 @contextmanager
 def runtime(data_dir: Path):
     data_dir.mkdir(parents=True, exist_ok=True)
     config = ConfigStore(data_dir / "config.yaml")
     files = Workspace(data_dir / "workspace")
     knowledge = Knowledge(config)
-    engine, sessions = open_database(data_dir / "cyberhjc.sqlite3")
+    engine, sessions = open_database(database_path(data_dir))
     reminders = Reminders(sessions, config)
     skills = Skills(sessions)
     chat = Chat(sessions, config, knowledge, files, skills)

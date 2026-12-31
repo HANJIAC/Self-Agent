@@ -41,7 +41,7 @@ export default function Sidebar({ chats, active, openChat, unread, error }: Prop
     <aside>
       <header className="sidebar-brand">
         <img src="/favicon.svg" alt="" />
-        CyberHjc
+        Self-Agent
       </header>
       <nav>
         <button aria-label="新建对话" onClick={() => openChat('')}>

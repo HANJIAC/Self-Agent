@@ -31,7 +31,7 @@ import Panels from './panels/Panels'
 
 function download(chat: Conversation, messages: Message[]) {
   const text = messages
-    .map((m) => '## ' + (m.role === 'assistant' ? 'CyberHjc' : '我') + '\n\n' + m.content)
+    .map((m) => '## ' + (m.role === 'assistant' ? 'Self-Agent' : '我') + '\n\n' + m.content)
     .join('\n\n')
   const anchor = document.createElement('a')
   anchor.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
@@ -41,7 +41,7 @@ function download(chat: Conversation, messages: Message[]) {
 }
 
 export default function App() {
-  const [selected, select] = useState<string | null>(() => localStorage.getItem('cyberhjc.active'))
+  const [selected, select] = useState<string | null>(() => localStorage.getItem('self-agent.active'))
   const [sidebar, toggle] = useState(() => innerWidth > 760)
   const [filter, search] = useState<string | null>(null)
   const [tasks, setTasks] = useState<Record<string, { text?: string; error?: string }>>({})
@@ -80,7 +80,7 @@ export default function App() {
   const openChat = useCallback(
     (next: string) => {
       select(next)
-      localStorage.setItem('cyberhjc.active', next)
+      localStorage.setItem('self-agent.active', next)
       search(null)
       show(null)
       if (innerWidth <= 760) toggle(false)

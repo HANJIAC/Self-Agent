@@ -8,8 +8,21 @@ from backend.agent import models
 from backend.agent.models import chat_model, embeddings
 from backend.config import LLM, Embedding
 from backend.errors import ServiceError
+from backend.runtime import database_path
 
 URL = "/api/v1/settings"
+
+
+def test_database_rename(tmp_path):
+    old = tmp_path / "cyberhjc.sqlite3"
+    new = tmp_path / "self-agent.sqlite3"
+    old.write_bytes(b"previous")
+    assert database_path(tmp_path) == new
+    assert new.read_bytes() == b"previous"
+    old.write_bytes(b"other")
+    assert database_path(tmp_path) == new
+    assert new.read_bytes() == b"previous"
+    assert old.read_bytes() == b"other"
 
 
 @pytest.mark.asyncio
@@ -20,6 +33,7 @@ async def test_health_and_openapi(app):
         ) as client:
             assert (await client.get("/api/v1/health")).json() == {"status": "ok"}
             spec = (await client.get("/openapi.json")).json()
+            assert spec["info"]["title"] == "Self-Agent"
             assert "/api/v1/files/apply" in spec["paths"]
             assert "/api/v1/conversations/{conversation_id}/messages" in spec["paths"]
 

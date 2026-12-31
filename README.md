@@ -1,4 +1,4 @@
-# CyberHjc
+# Self-Agent
 
 本地个人助手。React + TypeScript 桌面网页已接入 FastAPI，支持多轮对话、文本工作区、文件修改预览、知识库、提醒和邮件。也可以通过 Swagger 单独调试后端。
 
@@ -18,7 +18,7 @@ cd frontend
 npm run dev
 ```
 
-- [打开 CyberHjc](http://127.0.0.1:5173)
+- [打开 Self-Agent](http://127.0.0.1:5173)
 - [前端使用说明与联调测试](frontend/README.md)
 - [Swagger 交互文档](http://127.0.0.1:8000/docs)
 - [OpenAPI JSON](http://127.0.0.1:8000/openapi.json)
@@ -107,7 +107,7 @@ Invoke-RestMethod "$api/files/demo.txt"
 | 路径 | 内容 |
 | --- | --- |
 | `data/config.yaml` | 模型、邮件及文档切块配置。首次保存时创建 |
-| `data/cyberhjc.sqlite3` | 对话、消息、修改建议、邮件草稿和提醒 |
+| `data/self-agent.sqlite3` | 对话、消息、修改建议、邮件草稿和提醒 |
 | `data/workspace/` | 可读写的 UTF-8 文本文件 |
 | `data/vector_store/` | 既有 Chroma 的 langchain 集合 |
 

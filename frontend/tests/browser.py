@@ -40,7 +40,7 @@ def seed(folder: Path):
         "组会记录\n实验\n\n本周进展\n已完成训练\n待办\n补充消融实验结果\n周五前整理对比表格",
         encoding="utf8",
     )
-    engine, sessions = open_database(folder / "cyberhjc.sqlite3")
+    engine, sessions = open_database(folder / "self-agent.sqlite3")
     with sessions.begin() as db:
         for days, titles in enumerate(
             [

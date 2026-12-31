@@ -56,9 +56,17 @@ try {
     assert.deepEqual(await sizes(), small)
     await page.setViewportSize(original)
   }
+  await page.addInitScript(() => localStorage.setItem('cyberhjc.model.demo', 'old-model'))
   await page.goto('http://127.0.0.1:15173')
   try {
     await page.getByText('实验部分有两项待办。').waitFor()
+    assert.equal(await page.title(), 'Self-Agent')
+    assert.equal((await page.locator('.sidebar-brand').innerText()).trim(), 'Self-Agent')
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('self-agent.model.demo')),
+      'old-model',
+    )
+    assert.equal(await page.evaluate(() => localStorage.getItem('cyberhjc.model.demo')), null)
     await prompt.fill('把整理对比表格的截止时间改到下周一。')
     await prompt.press('Enter')
     await page.getByText('应用修改').first().waitFor()

@@ -53,7 +53,7 @@ function Assistant({ message: m }: { message: Message }) {
       <img className="logo" src="/favicon.svg" alt="" />
       <div>
         <header>
-          <strong>CyberHjc</strong>
+          <strong>Self-Agent</strong>
           <time title={m.created_at}>{clock(m.created_at)}</time>
         </header>
         {otherSources.length > 0 && (

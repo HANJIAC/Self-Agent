@@ -24,7 +24,7 @@ def create_app(data_dir: Path = DATA_DIR) -> FastAPI:
             app.state.services = services
             yield
 
-    app = FastAPI(title="CyberHjc", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(title="Self-Agent", version="1.0.0", lifespan=lifespan)
 
     @app.middleware("http")
     async def check_origin(request: Request, call_next):

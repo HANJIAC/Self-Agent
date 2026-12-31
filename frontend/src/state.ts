@@ -2,6 +2,15 @@ import { QueryClient, useQuery } from '@tanstack/react-query'
 import { create } from 'zustand'
 import { api, type Conversation, type Mail, type Message } from './api'
 
+// 仅迁移本应用的会话、模型偏好和确认记录，保留新版已写入的值。
+for (const key of Object.keys(localStorage)) {
+  if (!/^cyberhjc\.(active$|decisions$|model\.)/.test(key)) continue
+  const next = key.replace(/^cyberhjc\./, 'self-agent.')
+  const value = localStorage.getItem(key)
+  if (value !== null && localStorage.getItem(next) === null) localStorage.setItem(next, value)
+  localStorage.removeItem(key)
+}
+
 export const cache = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: 10_000, refetchOnWindowFocus: false } },
 })
@@ -37,7 +46,7 @@ export type Panel =
   | { type: 'diff'; message: Message }
   | { type: 'search' }
 export type Draft = { text: string; editable?: string }
-export const modelKey = (id: string) => 'cyberhjc.model.' + id
+export const modelKey = (id: string) => 'self-agent.model.' + id
 type State = {
   panel: Panel | null
   show: (panel: Panel | null) => void
@@ -61,11 +70,11 @@ export const useUI = create<State>((set) => ({
   },
   drafts: {},
   draft: (id, value) => set((state) => ({ drafts: { ...state.drafts, [id]: value } })),
-  decisions: JSON.parse(localStorage.getItem('cyberhjc.decisions') || '{}'),
+  decisions: JSON.parse(localStorage.getItem('self-agent.decisions') || '{}'),
   decide: (key, value) =>
     set((state) => {
       const decisions = { ...state.decisions, [key]: value }
-      localStorage.setItem('cyberhjc.decisions', JSON.stringify(decisions))
+      localStorage.setItem('self-agent.decisions', JSON.stringify(decisions))
       return { decisions }
     }),
 }))
