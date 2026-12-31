@@ -1,75 +1,63 @@
+import smtplib
 from email import message_from_string
 from email.header import decode_header, make_header
-from unittest.mock import MagicMock, call
+from unittest.mock import MagicMock
 
 import pytest
 
-from agent import tools
+URL = "/api/v1/emails"
+CONFIG = {
+    "smtp_server": "smtp.example.com",
+    "smtp_port": 587,
+    "username": "from@example.com",
+    "password": "dummy",
+    "default_recipient": "default@example.com",
+}
+MAIL = {"subject": "主题", "body": "邮件内容"}
 
 
-@pytest.fixture
-def email_setup(monkeypatch):
-    config = {"email": {
-        "smtp_server": "smtp.example.com", "smtp_port": 587,
-        "username": "sender@example.com", "password": "fake-password",
-        "default_recipient": "default@example.com",
-    }}
+@pytest.mark.parametrize("port,recipient", [(587, ""), (465, "explicit@example.com")])
+def test_send(client, monkeypatch, port, recipient):
     smtp = MagicMock()
-    monkeypatch.setattr(tools, "load_config", lambda: config)
-    monkeypatch.setattr(tools.smtplib, "SMTP", smtp)
-    return config, smtp
-
-
-@pytest.mark.parametrize("recipient, expected", [
-    ("", "default@example.com"), ("explicit@example.com", "explicit@example.com"),
-])
-def test_send_email(email_setup, recipient, expected):
-    _, smtp = email_setup
-    result = tools.send_email.invoke({"subject": "测试", "body": "邮件内容", "recipient": recipient})
-    assert expected in result and "成功" in result
-    smtp.assert_called_once_with("smtp.example.com", 587)
+    monkeypatch.setattr(smtplib, "SMTP_SSL" if port == 465 else "SMTP", smtp)
+    client.patch("/api/v1/settings", json={"email": dict(CONFIG, smtp_port=port)})
+    expected = recipient or CONFIG["default_recipient"]
+    result = client.post(URL, json=dict(MAIL, recipient=recipient))
+    assert result.json() == {"recipient": expected}
     connection = smtp.return_value.__enter__.return_value
-    connection.starttls.assert_called_once()
-    connection.login.assert_called_once_with("sender@example.com", "fake-password")
-    connection.sendmail.assert_called_once()
-    assert [entry[0] for entry in connection.method_calls] == ["starttls", "login", "sendmail"]
+    assert connection.starttls.call_count == (port != 465)
+    connection.login.assert_called_once_with(CONFIG["username"], "dummy")
     sender, recipients, raw = connection.sendmail.call_args.args
-    assert sender == "sender@example.com" and recipients == [expected]
-    message = message_from_string(raw)
-    assert message["To"] == expected
-    assert message["From"] == "sender@example.com"
-    assert str(make_header(decode_header(message["Subject"]))) == "测试"
-    assert message.get_content_type() == "text/plain"
-    assert message.get_content_charset() == "utf-8"
-    assert message.get_payload(decode=True).decode("utf-8") == "邮件内容"
-    smtp.return_value.__exit__.assert_called_once_with(None, None, None)
-
-
-@pytest.mark.parametrize("key", ["smtp_server", "username", "password", "default_recipient"])
-def test_missing_config(email_setup, key):
-    config, smtp = email_setup
-    config["email"][key] = ""
-    assert "配置不完整" in tools.send_email.invoke({"subject": "test", "body": "body"})
-    smtp.assert_not_called()
-
-
-def test_send_failure(email_setup):
-    _, smtp = email_setup
-    smtp.return_value.__enter__.return_value.sendmail.side_effect = RuntimeError("SMTP failed")
-    result = tools.send_email.invoke({"subject": "test", "body": "body"})
-    assert result == "邮件发送失败: SMTP failed"
-    smtp.return_value.__enter__.return_value.sendmail.assert_called_once()
-    assert smtp.return_value.__exit__.call_count == 1
-
-
-def test_login_failure_does_not_send(email_setup):
-    _, smtp = email_setup
-    connection = smtp.return_value.__enter__.return_value
-    connection.login.side_effect = RuntimeError("authentication failed")
-    result = tools.send_email.invoke({"subject": "test", "body": "body"})
-    assert result == "邮件发送失败: authentication failed"
-    assert connection.method_calls == [
-        call.starttls(), call.login("sender@example.com", "fake-password"),
-    ]
-    connection.sendmail.assert_not_called()
+    assert recipients == [expected] and sender == CONFIG["username"]
+    msg = message_from_string(raw)
+    assert msg["To"] == expected and msg["From"] == sender
+    assert str(make_header(decode_header(msg["Subject"]))) == MAIL["subject"]
+    assert msg.get_payload(decode=True).decode("utf8") == MAIL["body"]
     smtp.return_value.__exit__.assert_called_once()
+
+
+@pytest.mark.parametrize("field", ["smtp_server", "username", "password", "default_recipient"])
+def test_incomplete_config(client, field):
+    client.patch("/api/v1/settings", json={"email": {**CONFIG, field: ""}})
+    assert client.post(URL, json=MAIL).status_code == 409
+
+
+@pytest.mark.parametrize("method", ["login", "sendmail", "starttls"])
+def test_smtp_failure_never_echoes_credentials(client, monkeypatch, method):
+    smtp = MagicMock()
+    connection = smtp.return_value.__enter__.return_value
+    getattr(connection, method).side_effect = smtplib.SMTPException("secret")
+    monkeypatch.setattr(smtplib, "SMTP", smtp)
+    client.patch("/api/v1/settings", json={"email": CONFIG})
+    response = client.post(URL, json=MAIL)
+    assert response.status_code == 502 and "secret" not in response.text
+    if method != "sendmail":
+        connection.sendmail.assert_not_called()
+
+
+@pytest.mark.parametrize("field", ["subject", "recipient"])
+def test_header_injection(client, field):
+    assert (
+        client.post(URL, json={**MAIL, field: "x@example.com\r\nBcc: y@example.com"}).status_code
+        == 422
+    )
