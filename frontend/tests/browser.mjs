@@ -65,6 +65,15 @@ try {
     await page.waitForTimeout(350)
     await prompt.focus()
     await shot('desktop')
+    const brand = await page.locator('aside .sidebar-brand').boundingBox()
+    const toolbar = await page.locator('.toolbar').boundingBox()
+    assert.equal(toolbar.y, 0)
+    assert.equal(brand.y, 0)
+    assert.equal(brand.height, toolbar.height)
+    assert.ok(await page.locator('aside .sidebar-brand img').isVisible())
+    assert.ok(
+      (await page.getByRole('button', { name: '新建对话' }).boundingBox()).y >= brand.height,
+    )
     await checkFontSizes(['.user', '.markdown', '.diff-line code', '.chat-row button'])
     await page.setViewportSize({ width: 1280, height: 800 })
     assert.equal(await page.evaluate(() => document.body.scrollWidth), 1280)

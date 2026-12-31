@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
-  ChevronDown,
-  ChevronUp,
   X,
   Search,
   FileText,
@@ -48,7 +46,6 @@ export default function App() {
   const [filter, search] = useState<string | null>(null)
   const [tasks, setTasks] = useState<Record<string, { text?: string; error?: string }>>({})
   const [creating, setCreating] = useState(false)
-  const [minimized, setMinimized] = useState(false)
   const show = useUI((s) => s.show)
   const toast = useUI((s) => s.toast)
   const draft = useUI((s) => s.draft)
@@ -84,7 +81,6 @@ export default function App() {
     (next: string) => {
       select(next)
       localStorage.setItem('cyberhjc.active', next)
-      setMinimized(false)
       search(null)
       show(null)
       if (innerWidth <= 760) toggle(false)
@@ -163,39 +159,7 @@ export default function App() {
   }
 
   return (
-    <div className={'app' + (sidebar ? ' side-visible' : '') + (minimized ? ' minimized' : '')}>
-      <header className="window">
-        <img src="/favicon.svg" alt="" />
-        <span>CyberHjc</span>
-        <div className="actions">
-          <button
-            title={minimized ? '展开窗口' : '收起窗口'}
-            onClick={() => setMinimized(!minimized)}
-          >
-            {minimized ? <ChevronUp /> : <ChevronDown />}
-          </button>
-          <button
-            title="切换全屏"
-            onClick={() => {
-              void (
-                document.fullscreenElement
-                  ? document.exitFullscreen()
-                  : document.documentElement.requestFullscreen()
-              ).catch(() => useUI.getState().notify('浏览器未允许全屏'))
-            }}
-          >
-            <ChevronUp />
-          </button>
-          <button title="关闭当前会话视图" onClick={() => openChat('')}>
-            <X />
-          </button>
-        </div>
-      </header>
-      {minimized && (
-        <button className="restore" onClick={() => setMinimized(false)}>
-          展开 CyberHjc
-        </button>
-      )}
+    <div className="app">
       <div className="layout">
         {sidebar && (
           <>
