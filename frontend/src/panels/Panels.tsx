@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { MessageSquareText, Send } from 'lucide-react'
 import { api, type Conversation, type Mail } from '../api'
@@ -10,7 +10,6 @@ import Knowledge from './Knowledge'
 import Skills from './Skills'
 import MCPPanel from './MCPPanel'
 import { mcpKey } from '../mcp'
-import SettingsPanel from './Settings'
 import Reminders from './Reminders'
 import Diff from '../Diff'
 
@@ -176,10 +175,19 @@ function MailPanel({ mail, token }: { mail: Mail; token: string }) {
   )
 }
 
+const SettingsPanel = lazy(() => import('./Settings'))
+const Workflows = lazy(() => import('../workflow/Workflows'))
+
 export default function Panels(props: Props) {
   const panel = useUI((s) => s.panel)
   if (!panel) return null
   switch (panel.type) {
+    case 'workflows':
+      return (
+        <Suspense fallback={<div className="toast">打开工作流…</div>}>
+          <Workflows />
+        </Suspense>
+      )
     case 'mcp':
       return <MCPPanel />
     case 'skills':
@@ -190,7 +198,11 @@ export default function Panels(props: Props) {
     case 'delete':
       return <Manage {...props} remove={panel.type === 'delete'} chat={panel.chat} />
     case 'settings':
-      return <SettingsPanel initial={panel.tab} />
+      return (
+        <Suspense fallback={<div className="toast">打开设置…</div>}>
+          <SettingsPanel initial={panel.tab} />
+        </Suspense>
+      )
     case 'knowledge':
       return <Knowledge id={props.active} source={panel.source} />
     case 'files':

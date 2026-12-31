@@ -117,7 +117,7 @@ def run():
         model = Mock()
         model.bind_tools.return_value = model
 
-        def chat_with_mcp(messages):
+        def chat_with_mcp(messages, **kwargs):
             last = messages[-1]
             if last.type == "human" and last.content == "测试 MCP":
                 alias = model.bind_tools.call_args.args[0][-1]["function"]["name"]

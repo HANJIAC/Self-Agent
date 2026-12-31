@@ -13,6 +13,10 @@ from .client import Connection
 from .config import Registry, ServerConfig
 
 
+def tool_alias(server_id, name):
+    return "mcp_" + sha256((server_id + ":" + name).encode()).hexdigest()[:16]
+
+
 class Manager:
     def __init__(self, sessions, root):
         self.registry = Registry(sessions)
@@ -39,7 +43,9 @@ class Manager:
             header_keys=list(cfg.headers or {}),
             connected=connected,
             allowed=row.allowed,
-            tools=list(conn.tools.values()) if connected else [],
+            tools=[{**tool, "alias": tool_alias(row.id, name)} for name, tool in conn.tools.items()]
+            if connected
+            else [],
             logs=list(self.logs[row.id]),
         )
 
@@ -111,7 +117,7 @@ class Manager:
                 raise ServiceError(409, f"{row.name} 未连接或未授权工具，请检查 MCP 服务")
             for name in row.allowed:
                 tool = conn.tools[name]
-                alias = "mcp_" + sha256((key + ":" + name).encode()).hexdigest()[:16]
+                alias = tool_alias(key, name)
                 spec = {
                     "type": "function",
                     "function": {

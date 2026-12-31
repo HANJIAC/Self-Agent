@@ -16,6 +16,10 @@ class Title(Schema):
 
 
 class Prompt(Schema):
+    workflow_id: Text | None = Field(
+        None, max_length=64, description="省略跟随全局，react 强制原生，或提供已保存的工作流 ID"
+    )
+    run_id: Text | None = Field(None, pattern=r"^[a-f0-9-]{32,36}$")
     mcp_servers: list[Text] = Field(default_factory=list, max_length=32)
     content: Text = Field(max_length=32000)
     attachments: list[Attachment] = Field(default_factory=list, max_length=MAX_FILES)
@@ -66,4 +70,6 @@ async def send(conversation_id: str, body: Prompt, svc: AppServices) -> Reply:
         body.model,
         body.attachments,
         bindings,
+        body.workflow_id,
+        body.run_id,
     )

@@ -4,9 +4,10 @@ import { api, type Settings } from '../api'
 import { useUI, useSettings, cache } from '../state'
 import { Modal, ErrorLine, Busy } from '../ui'
 import ModelSettings from './ModelSettings'
+import { Advanced } from '../workflow/Controls'
 
-type Tab = 'llm' | 'email' | 'kb'
-const tabs = { llm: '模型', email: '邮件', kb: '知识库' }
+type Tab = 'llm' | 'email' | 'kb' | 'advanced'
+const tabs = { llm: '模型', email: '邮件', kb: '知识库', advanced: '高级' }
 
 function Secret({ name, label, present }: { name: string; label: string; present: boolean }) {
   const [clear, setClear] = useState(false)
@@ -153,7 +154,9 @@ export default function SettingsPanel({ initial }: { initial?: Tab }) {
           </button>
         ))}
       </div>
-      {isPending ? (
+      {tab === 'advanced' ? (
+        <Advanced />
+      ) : isPending ? (
         <Busy />
       ) : data ? (
         tab === 'llm' ? (

@@ -10,6 +10,7 @@ import {
   LoaderCircle,
   Paperclip,
   Sparkle,
+  Workflow,
   Settings,
   X,
 } from 'lucide-react'
@@ -17,6 +18,8 @@ import { useMutation } from '@tanstack/react-query'
 import { api } from './api'
 import { mcpKey, useServers } from './mcp'
 import { MCPMenu } from './MCPChat'
+import { workflowKey, useFlows } from './workflow/api'
+import { WorkflowMenu } from './workflow/Controls'
 import { fitContext, removeAttachment, uploadDocuments, useAttachments } from './attachments'
 import { modelKey, refresh, useFiles, useSettings, useUI, type Draft } from './state'
 import { ErrorLine } from './ui'
@@ -25,7 +28,7 @@ import { useSkills, insertSkill } from './state'
 type Props = {
   id: string
   busy: boolean
-  send: (draft: Draft, model?: string, servers?: string[]) => Promise<void>
+  send: (draft: Draft, model?: string, servers?: string[], workflow?: string) => Promise<void>
 }
 export default function Composer({ id, busy, send }: Props) {
   const current = useUI((s) => s.drafts[id])
@@ -41,10 +44,20 @@ export default function Composer({ id, busy, send }: Props) {
   const context = useAttachments((s) => s[id])
   const attachments = useMemo(() => fitContext(context?.attachments || []), [context])
   const { data: files = [], error } = useFiles()
-  const [picker, setPicker] = useState<'mention' | 'access' | 'model' | 'skill' | 'mcp' | null>(
-    null,
-  )
+  const [picker, setPicker] = useState<
+    'mention' | 'access' | 'model' | 'skill' | 'mcp' | 'workflow' | null
+  >(null)
   const servers = useServers()
+  const flows = useFlows()
+  const [choice, setChoice] = useState(() =>
+    id ? localStorage.getItem(workflowKey(id)) || '' : '',
+  )
+  const waitingForFlow = flows.isPending || (!!choice && !flows.data)
+  const flowName =
+    choice === 'react'
+      ? '原生 ReAct'
+      : flows.data?.items.find((i) => i.id === (choice || flows.data?.default_id))?.name ||
+        (choice ? '流程已删除' : '工作流')
   const [selected, setSelected] = useState<string[]>(() =>
     id ? JSON.parse(localStorage.getItem(mcpKey(id)) || '[]') : [],
   )
@@ -112,10 +125,10 @@ export default function Composer({ id, busy, send }: Props) {
     },
   })
   function submit() {
-    if (busy || !text.trim() || upload.isPending) return
+    if (busy || !text.trim() || upload.isPending || waitingForFlow) return
     setPicker(null)
     upload.reset()
-    void send({ text, editable }, override, activeServers)
+    void send({ text, editable }, override, activeServers, flows.data?.enabled ? choice : undefined)
   }
   return (
     <div
@@ -126,7 +139,25 @@ export default function Composer({ id, busy, send }: Props) {
       }}
     >
       <ErrorLine error={upload.error} />
-      {picker === 'mcp' ? (
+      {flows.error && (
+        <div className="row">
+          <ErrorLine error={flows.error} />
+          <button className="link" onClick={() => void flows.refetch()}>
+            重新加载工作流
+          </button>
+        </div>
+      )}
+      {picker === 'workflow' && flows.data?.enabled ? (
+        <WorkflowMenu
+          data={flows.data}
+          value={choice}
+          change={(value) => {
+            if (id) localStorage.setItem(workflowKey(id), value)
+            setChoice(value)
+            setPicker(null)
+          }}
+        />
+      ) : picker === 'mcp' ? (
         <MCPMenu
           selected={activeServers}
           change={(next) => {
@@ -365,6 +396,19 @@ export default function Composer({ id, busy, send }: Props) {
             <span>MCP{activeServers.length ? ' · ' + activeServers.length : ''}</span>
             <ChevronDown size={15} />
           </button>
+          {flows.data?.enabled && (
+            <button
+              disabled={busy}
+              className="flow-choice"
+              title="选择工作流"
+              aria-expanded={picker === 'workflow'}
+              onClick={() => setPicker(picker === 'workflow' ? null : 'workflow')}
+            >
+              <Workflow />
+              <span>{flowName}</span>
+              <ChevronDown size={15} />
+            </button>
+          )}
           <i className="divider" />
           <button
             title="切换对话模型"
@@ -381,7 +425,7 @@ export default function Composer({ id, busy, send }: Props) {
           <button
             className="send primary"
             title="发送消息 (Enter)"
-            disabled={busy || !text.trim() || upload.isPending}
+            disabled={busy || !text.trim() || upload.isPending || waitingForFlow}
             onClick={submit}
           >
             {busy ? <LoaderCircle className="spin" /> : <ArrowUp />}

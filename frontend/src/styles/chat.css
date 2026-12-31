@@ -368,6 +368,15 @@
 .compose-actions .model {
   max-width: 45%;
 }
+.flow-choice span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 10rem;
+  white-space: nowrap;
+}
+.compose-actions:has(.flow-choice) {
+  flex-wrap: wrap;
+}
 .compose-actions .divider {
   margin: 0 0.21rem;
 }

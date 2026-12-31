@@ -14,7 +14,7 @@ export type Server = {
   env_keys: string[]
   connected: boolean
   allowed: string[]
-  tools: { name: string; description: string; schema: object }[]
+  tools: { name: string; description: string; schema: object; alias: string }[]
   logs: { event: string; time: string }[]
 }
 export type Pending = { id: string; server: string; tool: string; arguments: object }

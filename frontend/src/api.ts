@@ -140,6 +140,8 @@ export const api = {
     model?: string,
     attachments?: Attachment[],
     mcp_servers?: string[],
+    workflow_id?: string,
+    run_id?: string,
   ) =>
     request<Reply>(messagePath(id), 'POST', {
       content,
@@ -147,6 +149,8 @@ export const api = {
       model,
       attachments,
       mcp_servers,
+      workflow_id,
+      run_id,
     }),
   files: () => request<FileInfo[]>(files),
   read: (name: string) => request<TextFile>(filePath(name)),

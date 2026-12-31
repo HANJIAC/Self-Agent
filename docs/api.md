@@ -24,7 +24,7 @@
 | PATCH | `/conversations/{id}` | 提交 title 重命名 |
 | DELETE | `/conversations/{id}` | 删除历史消息和待确认提醒，已排程提醒保留 |
 | GET | `/conversations/{id}/messages` | 默认最近 50 条，按发送顺序返回。limit 为 1–200，before 为上一页最早的消息 ID |
-| POST | `/conversations/{id}/messages` | 提交 content，可选 editable_file、model、attachments。返回 user、assistant、pending_reminders |
+| POST | `/conversations/{id}/messages` | 提交 content，可选 editable_file、model、attachments、mcp_servers、workflow_id、run_id。返回 user、assistant、pending_reminders |
 
 模型上下文使用最近 40 条用户和助手消息。每轮的来源、草稿和建议独立保存。同一会话同时只能生成一个回答，其他会话可以并行。模型失败时不写入半轮对话，也不执行拟定的编辑。
 
@@ -32,6 +32,46 @@
 - `assistant.file_edit` 是待应用或本轮已应用的修改，未产生编辑时为 null。只有本次请求指定的 editable_file 和建议文件名完全匹配时才自动保存。
 - `assistant.email_drafts` 是邮件草稿数组。核对收件人和正文后，通过 `POST /emails` 逐个发送。
 - `pending_reminders` 只包含本轮新建议。完整待办列表可查询 `GET /reminders?status=pending`。
+
+## 工作流
+
+全局开关默认关闭。发送消息省略 `workflow_id` 时跟随全局，指定 `"react"` 强制使用原生 ReAct，指定流程 ID 只覆盖这一轮。关闭开关后保留选择，显式请求自定义流程会收到 409。流程缺失、运行失败或确认被拒绝时不会自动改用其他流程。
+
+| 方法 | 路径 | 用法 |
+| --- | --- | --- |
+| GET | `/workflows` | 返回 enabled、default_id 和 items |
+| PUT | `/workflows/enabled` | `{"enabled":true}` 开启高级选项 |
+| PUT | `/workflows/default` | `{"workflow_id":"流程 ID"}`，传 null 恢复原生默认 |
+| POST | `/workflows` | 提交完整定义，校验通过后返回 id。可附加 `?activate=true` 设为默认 |
+| GET / PUT / DELETE | `/workflows/{id}` | 读取、替换或删除。默认流程和被引用的子流程不可直接删除 |
+| POST | `/workflows/validate` | 只校验定义，更新时传 `?key=当前流程ID` 检测递归。成功返回 204 |
+| POST | `/workflows/debug` | 提交 definition、content 和 run_id，返回 answer、events 和 tokens。真实请求模型，无会话持久化和 MCP 绑定 |
+| GET | `/workflows/runs/{run_id}` | 运行中轮询节点事件、模型报告的 tokens 和待确认 question。结束后清除 |
+| POST | `/workflows/runs/{run_id}/decision` | 提交 question 中的 key 和布尔值 approved。拒绝或 120 秒未确认终止运行 |
+
+聊天和调试的 HTTP 请求均等待运行结束。含用户确认节点时须并行轮询。每次运行建议生成新 UUID，聊天省略 run_id 会使用会话 ID。MCP 仍通过下文的独立接口确认。
+
+以下定义可以从画布导入，不需要模型即可返回格式化文本。
+
+```json
+{
+  "version": 1, "name": "文本示例", "max_steps": 32,
+  "nodes": [
+    {"id":"start","kind":"start","label":"开始","x":0,"y":0},
+    {"id":"format","kind":"prompt","label":"格式化","x":0,"y":150,"prompt":"收到 {{ start.input }}"},
+    {"id":"end","kind":"end","label":"结束","x":0,"y":300}
+  ],
+  "edges": [
+    {"source":"start","target":"format","port":"next"},
+    {"source":"format","target":"end","port":"next"}
+  ]
+}
+```
+
+- 单个流程最多 64 个节点、128 条边。开始和结束各一个。普通出口为 next，判断和循环使用 yes/no。变量通过 `{{ 节点ID.output }}` 读取本轮最新值。并行节点连接 2 至 4 个独立模型节点，再汇入同一个合并节点。
+- llm 节点省略 temperature 或传 null 时继承项目模型配置，显式指定 0 到 2 之间的数字时只覆盖该节点。0 是有效的自定义值。
+- 工具循环使用 llm → condition（mode 为 calls）→ yes 到 tools，no 到后续处理。tools.allowed 可缩小工具范围。独立 mcp 节点的 ref 使用服务工具列表中的 alias，arguments 为字符串模板字典。subflow.ref 为已保存的子流程 ID。
+- 步数默认 32，最多 100，包含子流程和并行分支。进入下一个节点前检查 10 分钟和累计 20 万个已报告 token 的上限，正在进行的请求仍可能完成。调试与对话都应使用可信的流程定义。
 
 ## MCP 服务
 

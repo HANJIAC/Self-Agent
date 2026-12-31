@@ -85,7 +85,8 @@ def test_stdio_lifecycle(client):
 
 
 @pytest.mark.parametrize("approve", [True, False])
-def test_chat_requires_authorization_and_confirmation(client, llm, approve):
+@pytest.mark.parametrize("custom", [True, False])
+def test_chat_requires_authorization_and_confirmation(client, llm, approve, custom):
     path, approval = add(client, LOCAL)
     assert client.post(path + "/connect", json=approval).status_code == 200
     chats = "/api/v1/conversations"
@@ -94,6 +95,27 @@ def test_chat_requires_authorization_and_confirmation(client, llm, approve):
     body = {"content": "test", "mcp_servers": [path.split("/")[-1]]}
     assert client.post(target, json=body).status_code == 409
     assert client.patch(path + "/tools", json={"allowed": ["echo"]}).status_code == 200
+
+    if custom:
+        alias = client.get(path + "/tools").json()[0]["alias"]
+        flows = "/api/v1/workflows"
+        assert client.put(flows + "/enabled", json={"enabled": True}).is_success
+        data = {
+            "name": "直接调用",
+            "nodes": [
+                {"id": "a", "kind": "start", "label": "开始"},
+                {
+                    "id": "b",
+                    "kind": "mcp",
+                    "label": "回声",
+                    "ref": alias,
+                    "arguments": {"text": "{{ start.input }}"},
+                },
+                {"id": "c", "kind": "end", "label": "结束"},
+            ],
+            "edges": [{"source": "a", "target": "b"}, {"source": "b", "target": "c"}],
+        }
+        body["workflow_id"] = client.post(flows, json=data).json()["id"]
 
     def answer(history):
         if history[-1].type == "tool":
@@ -121,8 +143,12 @@ def test_chat_requires_authorization_and_confirmation(client, llm, approve):
             client.post(decision, json={"conversation_id": chat, "approved": approve}).status_code
             == 204
         )
-        reply = future.result(timeout=8).json()["assistant"]["content"]
-        assert ("echo: test" if approve else "未获用户批准") in reply
+        result = future.result(timeout=8)
+        if custom and not approve:
+            assert result.status_code == 403 and client.get(target).json() == []
+        else:
+            reply = result.json()["assistant"]["content"]
+            assert ("echo: test" if approve else "未获用户批准") in reply
     assert client.get(BASE + "/pending/" + chat).json() == []
     llm.invoke.side_effect = None
     llm.invoke.return_value = AIMessage(content="ok")

@@ -38,6 +38,24 @@ python -m pip install -r requirements-dev.txt
 
 默认只监听本机 `127.0.0.1:8000`，支持来自 `http://localhost:5173` 和 `http://127.0.0.1:5173` 的 React 请求。当前没有用户认证，本机其他进程也能访问。请保持单进程启动，避免多个调度器同时处理到期任务。
 
+## 可视化工作流
+
+默认使用原生 ReAct。前端画布依赖 `@xyflow/react`，从旧版升级请在 `frontend` 同步锁文件依赖，并重启后端。启动时会在 SQLite 中补建工作流相关表。
+
+1. 在「设置 → 高级」开启「启用自定义工作流」，进入「管理工作流」。关闭开关会隐藏聊天选择器并恢复原生 ReAct，同时保留已保存的流程和偏好。
+2. 「空白画布」和右上角的「新建工作流」都只预放开始与结束节点，中间留空且不连线。也可以选择标准 ReAct、反思式 Agent、计划与执行或并行分析模板，复制已有流程或导入 JSON。
+3. 点击或拖入节点，从实心端口拖至空心端口。选中节点编辑属性，选中连线可删除。点击空白处设置步数上限。单击「校验」检查连接，使用「调试」查看执行路径、耗时和输出。保存前需要将各节点连通。
+4. 「保存」会更新该流程，已有引用下次运行时使用新版。「保存并启用」还会设为全局默认。聊天输入框可在跟随全局、原生 ReAct 和具体流程间切换，按会话保存在当前浏览器。自定义流程执行失败时直接报错。
+
+![可视化工作流编辑器](docs/workflow.png)
+
+例如，打开「标准 ReAct」，在「模型决策」选择模型。将「需要工具？」的「否」出口连到新建的大模型节点，填写检查要求，再把新节点连到结束。保留「是 → 工具执行 → 模型决策」回路，即可在回复前多做一次检查。
+
+- 节点可通过「插入变量」引用本轮输入 `{{ start.input }}` 和已执行节点的 `{{ 节点ID.output }}`。只做文本替换，不执行用户代码。每个模型节点可以跟随会话，或指定全局已启用的模型。
+- 温度系数默认跟随项目的模型配置。选择「自定义」后可用滑块单独调整该节点的温度，范围为 0 到 2。切回「默认」会移除该节点的覆盖值。
+- 工具节点复用文件修改、提醒、邮件及 MCP 的授权和确认。独立 MCP 节点要求会话已选中服务，当前参数按字符串传递。子流程引用本机流程 ID，跨机器导入后请核对引用和工具权限。
+- 调试使用独立输入，**会实际调用已配置的模型及检索服务，可能产生费用**。调试不写入对话、文件或提醒，不连接 MCP。只运行可信的流程，导出前请检查模板和参数是否含有隐私信息。
+
 ## Skill 管理
 
 在左侧打开「Skill 管理」，点击「导入文件夹」，选择 [examples/polish](examples/polish) 体验文本润色。点击条目可预览文件或通过同名文件夹更新。停用后不会出现在聊天菜单，删除只移除 SQLite 里的副本。
@@ -123,6 +141,8 @@ Invoke-RestMethod "$api/files/demo.txt"
 | [backend/api](backend/api) | 按功能划分的 HTTP 接口 |
 | [backend/services](backend/services) | 对话、文件、文档、邮件、时间解析及提醒 |
 | [backend/agent](backend/agent) | OpenAI 兼容模型、LangGraph 和工具 |
+| [backend/workflow](backend/workflow) | 流程校验、动态编译、执行、进度和确认 |
+| [frontend/src/workflow](frontend/src/workflow) | 可视化画布、节点属性、模板和调试 |
 | [backend/mcp](backend/mcp) | MCP 配置、连接管理、工具授权和调用确认 |
 | [backend/storage.py](backend/storage.py) | SQLAlchemy 表结构及 SQLite 连接 |
 | [backend/config.py](backend/config.py) | 本地配置、校验、敏感字段过滤 |
@@ -134,7 +154,7 @@ Invoke-RestMethod "$api/files/demo.txt"
 | 路径 | 内容 |
 | --- | --- |
 | `data/config.yaml` | 模型、邮件及文档切块配置。首次保存时创建 |
-| `data/self-agent.sqlite3` | 对话、消息、修改建议、邮件草稿、提醒、Skill 和 MCP 配置 |
+| `data/self-agent.sqlite3` | 对话、消息、修改建议、邮件草稿、提醒、Skill、MCP 配置、工作流及全局开关 |
 | `data/workspace/` | 可读写的 UTF-8 文本文件 |
 | `data/vector_store/` | 既有 Chroma 的 langchain 集合 |
 

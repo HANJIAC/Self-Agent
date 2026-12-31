@@ -11,7 +11,10 @@ from langchain_core.messages import AIMessage, HumanMessage
 from sqlalchemy import delete, select
 from sqlalchemy.orm import sessionmaker
 
-from ..agent import graph, models
+from ..agent import graph
+from ..workflow.manager import Workflows
+from ..workflow.progress import Runs
+from .agent_dispatcher import dispatch
 from ..config import ConfigStore, Schema
 from ..errors import ServiceError
 from ..storage import Conversation, Message, Reminder
@@ -61,6 +64,8 @@ class Chat:
         self.knowledge = knowledge
         self.workspace = workspace
         self.skills = skills
+        self.workflows = Workflows(sessions)
+        self.runs = Runs()
         self.lock = Lock()
         self.busy: set[str] = set()
 
@@ -128,6 +133,8 @@ class Chat:
         model_id: str | None = None,
         attachments: list[Attachment] | None = None,
         bindings=None,
+        workflow_id: str | None = None,
+        run_id: str | None = None,
     ) -> Reply:
         with self._exclusive(conversation_id):
             history = [
@@ -150,8 +157,7 @@ class Chat:
                 if model_id not in llm.enabled_models:
                     raise ServiceError(422, "该模型未启用，请在全局设置中勾选后再试")
                 llm.model = model_id
-            model = models.chat_model(llm)
-            turn = graph.answer(model, self.knowledge, self.workspace, history, bindings)
+            turn = dispatch(self, llm, history, bindings, workflow_id, run_id or conversation_id)
             return self._save(conversation_id, content, turn, editable_file)
 
     def _save(

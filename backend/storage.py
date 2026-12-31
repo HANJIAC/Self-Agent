@@ -16,6 +16,23 @@ class Base(DeclarativeBase):
     pass
 
 
+class Workflow(Base):
+    __tablename__ = "workflows"
+
+    id: Mapped[str] = mapped_column(primary_key=True, default=new_id)
+    name: Mapped[str] = mapped_column(unique=True)
+    definition: Mapped[dict] = mapped_column(JSON)
+    updated_at: Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)
+
+
+class WorkflowDefault(Base):
+    __tablename__ = "workflow_default"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    enabled: Mapped[bool] = mapped_column(default=False)
+    workflow_id: Mapped[str | None] = mapped_column(ForeignKey("workflows.id"))
+
+
 class MCPServer(Base):
     __tablename__ = "mcp_servers"
 

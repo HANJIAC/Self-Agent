@@ -36,7 +36,8 @@ export const useHistory = (id: string) =>
   })
 
 export type Panel =
-  | { type: 'settings'; tab?: 'llm' | 'email' | 'kb' }
+  | { type: 'settings'; tab?: 'llm' | 'email' | 'kb' | 'advanced' }
+  | { type: 'workflows' }
   | { type: 'files'; name?: string; sources?: string[] }
   | { type: 'knowledge'; source?: string }
   | { type: 'skills' }

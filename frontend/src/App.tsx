@@ -28,6 +28,8 @@ import Sidebar from './Sidebar'
 import Composer from './Composer'
 import { MCPApproval } from './MCPChat'
 import { mcpKey } from './mcp'
+import { workflowKey } from './workflow/api'
+import { ChatProgress } from './workflow/Controls'
 import Thread from './Thread'
 import Panels from './panels/Panels'
 
@@ -49,7 +51,7 @@ export default function App() {
   const [sidebar, toggle] = useState(() => innerWidth > 760)
   const [filter, search] = useState<string | null>(null)
   const [tasks, setTasks] = useState<
-    Record<string, { text?: string; error?: string; mcp?: boolean }>
+    Record<string, { text?: string; error?: string; mcp?: boolean; run?: string }>
   >({})
   const [creating, setCreating] = useState(false)
   const show = useUI((s) => s.show)
@@ -119,7 +121,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', keys)
   }, [id, show, openChat])
 
-  async function send(value: Draft, model?: string, servers: string[] = []) {
+  async function send(value: Draft, model?: string, servers: string[] = [], workflow?: string) {
     const text = value.text.trim()
     if (!text || task?.text || creating) return
     search(null)
@@ -134,12 +136,14 @@ export default function App() {
         target = chat.id
         moveNewAttachments(target)
         if (servers.length) localStorage.setItem(mcpKey(target), JSON.stringify(servers))
+        if (workflow) localStorage.setItem(workflowKey(target), workflow)
         if (model) localStorage.setItem(modelKey(target), model)
         openChat(target)
         setCreating(false)
       }
       draft(id, { text: '' })
-      setTasks((prev) => ({ ...prev, [target]: { text, mcp: servers.length > 0 } }))
+      const run = workflow !== undefined && workflow !== 'react' ? crypto.randomUUID() : undefined
+      setTasks((prev) => ({ ...prev, [target]: { text, mcp: servers.length > 0, run } }))
       const context = useAttachments.getState()[target]
       const result = await api.send(
         target,
@@ -148,6 +152,8 @@ export default function App() {
         model,
         context && fitContext(context.attachments),
         servers,
+        workflow === undefined ? 'react' : workflow || undefined,
+        run,
       )
       await cache.cancelQueries({ queryKey: ['messages', target] })
       cache.setQueryData<Message[]>(['messages', target], (prev = []) => [
@@ -276,6 +282,7 @@ export default function App() {
               </button>
             </div>
           )}
+          {task?.run && <ChatProgress run={task.run} />}
           {task?.mcp && id && <MCPApproval key={id} id={id} />}
           <Composer
             key={'composer-' + id}
