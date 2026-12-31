@@ -1,0 +1,19 @@
+# 可复制为 data/config.yaml。凭据仅填写在本地副本或通过设置接口提交。
+llm:
+  provider: qwen
+  model: qwen-max
+  base_url: ""
+  embedding:
+    model: ""  # 可选。留空时上传的文档只用作聊天上下文
+    base_url: ""
+
+email:
+  smtp_server: smtp.qq.com
+  smtp_port: 587
+  username: ""
+  default_recipient: ""
+
+kb:
+  persist_directory: vector_store
+  chunk_size: 500
+  chunk_overlap: 50
